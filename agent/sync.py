@@ -1,5 +1,5 @@
 """Windows folder synchronizer; encrypted GitHub vault protocol v1."""
-import argparse, base64, datetime as dt, getpass, hashlib, json, mimetypes, os, pathlib, re, time, uuid
+import argparse, base64, datetime as dt, getpass, hashlib, json, mimetypes, os, pathlib, re, time, uuid, sys
 import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
@@ -62,6 +62,8 @@ def suggested_date(name):
             except ValueError:pass
     return ""
 def suggested_minutes(name):
+    m=re.search(r"\b(\d+)\s*h\s*(\d+)\s*min\b",name,re.I)
+    if m:return int(m.group(1))*60+int(m.group(2))
     m=re.search(r"\b(\d+)\s*min\b",name,re.I)
     if m:return int(m.group(1))
     m=re.search(r"\b(\d+)\s*h\b",name,re.I)
@@ -140,6 +142,8 @@ def main():
     p.add_argument("--new-token",action="store_true",help="Informar outro token sem usar o salvo")
     p.add_argument("--preview-sync",action="store_true",help="Conferência de envio/recebimento sem modificar dados")
     p.add_argument("--watch",action="store_true")
+    p.add_argument("--unattended",action="store_true",help="Execução autorizada sem interação; exige token salvo e acesso sem senha")
+    p.add_argument("--review-list",action="store_true",help="Listar pendências de cursos e documentos, somente leitura")
     p.add_argument("--download",action="store_true",help="Receber originais cifrados do cofre para pastas anuais")
     p.add_argument("--organize",action="store_true",help="Ensaio de organização, sem alterar arquivos ou dados remotos")
     p.add_argument("--apply",action="store_true",help="Executar a organização exibida, após confirmação")
@@ -147,6 +151,8 @@ def main():
     if a.forget_token:
         credentials.forget_token();print("Token local esquecido.");return
     if not a.root:p.error("--root é obrigatório")
+    if a.unattended and (not a.watch or not a.download or a.new_token or a.organize or a.apply or a.preview_sync or a.review_list):p.error("--unattended exige --watch --download e token salvo")
+    if a.review_list and (a.watch or a.download or a.organize or a.apply or a.preview_sync):p.error("--review-list é uma operação separada")
     if a.preview_sync and (a.organize or a.apply or a.watch or a.download):p.error("--preview-sync é uma operação separada")
     if a.apply and not a.organize:p.error("--apply exige --organize")
     if a.organize and (a.watch or a.download):p.error("Organização é uma operação separada; não combine com watch/download")
@@ -159,21 +165,31 @@ def main():
         except Exception:print("Token local indisponível. Informe um novo.")
     saved=bool(token)
     if saved:print("Usando token associado a este usuário Windows.")
+    elif a.unattended:raise SystemExit("Token salvo indisponível. Execute a associação interativa.")
     else:token=getpass.getpass("Token GitHub: ").strip()
     try:
         store=Store(token)
-        password=None if store.read(ACCESS_KEY) else getpass.getpass("Senha original do cofre: ")
+        access=store.read(ACCESS_KEY)
+        if a.unattended and not access:raise SystemExit("Acesso somente por token não ativado.")
+        password=None if access else getpass.getpass("Senha original do cofre: ")
         _,_,_,verified_state=load_manifest(store,password)
     except requests.HTTPError as exc:
         print("GitHub recusou o acesso:",exc.response.status_code if exc.response is not None else "erro")
-        print("Use --new-token para substituir um token salvo.");return
+        print("Use --new-token para substituir um token salvo.");raise SystemExit(1)
     except ValueError as exc:
-        print(str(exc));return
+        print(str(exc));raise SystemExit(1)
     if not saved and credentials.supported():
         if input("Lembrar token neste usuário Windows (DPAPI)? [s/N] ").strip().lower()=="s":
             try:credentials.save_token(token);print("Token associado ao usuário Windows.")
             except Exception:print("Não foi possível lembrar o token; operação pode prosseguir.")
     token=None
+    if a.review_list:
+        docs=verified_state.get("docs",[])
+        for c in verified_state.get("courses",[]):
+            linked=[d for d in docs if d.get("courseId")==c.get("id")]
+            if "revis" in str(c.get("status","")).lower() or c.get("verification")=="Pendente" or any(d.get("verification")=="Pendente" for d in linked):
+                print(json.dumps({k:c.get(k) for k in ("id","title","completedOn","minutes","kind","status","verification","institution")}|{"documentos":[{k:d.get(k) for k in ("id","name","verification","year")} for d in linked]},ensure_ascii=False))
+        print("SOMENTE LEITURA: nenhum registro alterado.");return
     if a.preview_sync:
         rows=sync_preview(a.root,verified_state)
         for row in rows:print(json.dumps(row,ensure_ascii=False))
@@ -188,19 +204,23 @@ def main():
         if input("Confirma mover APENAS os itens exibidos? Digite ORGANIZAR: ")!="ORGANIZAR":return
         report=apply_plan(a.root,rows);print("Movidos:",sum(r["result"]=="movido" for r in report),"| Relatório JSONL na raiz.")
         return
-    if input("Autoriza enviar os documentos ao cofre privado"+(" e receber certificados na pasta local" if a.download else "")+"? [s/N] ").lower()!="s":return
+    if not a.unattended and input("Autoriza enviar os documentos ao cofre privado"+(" e receber certificados na pasta local" if a.download else "")+"? [s/N] ").lower()!="s":return
+    print(now(),"Início do sincronismo inicial",flush=True)
     errors=sync(a.root,store,password)
     if a.download:errors+=receive(a.root,store,password)
+    print(now(),"Fim do sincronismo inicial | Falhas:",errors,flush=True)
     if a.watch:
         last=None;last_manifest=None;print("Agente aguardando solicitações (Ctrl+C para sair).")
         while True:
             try:
                 request=store.read(REQUEST)
                 if request and request[0]!=last:
+                    print(now(),"Solicitação recebida",request[0],flush=True)
                     failures=sync(a.root,store,password)
                     if a.download:failures+=receive(a.root,store,password)
                     previous=store.read(STATUS)
                     store.put(STATUS,json.dumps(dict(requestSha=request[0],failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
+                    print(now(),"Retorno registrado no Career Lab | Falhas:",failures,flush=True)
                     last=request[0]
                 if a.download:
                     manifest=store.read(MANIFEST)

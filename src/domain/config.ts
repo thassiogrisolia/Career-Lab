@@ -1,7 +1,7 @@
 /** Public application settings. Never place credentials or personal data here. */
 export const APP_REPOSITORY = 'thassiogrisolia/Career-Lab';
 export const DATA_REPOSITORY = 'thassiogrisolia/Career-Lab-Data';
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 export function isPrivateDataRepository(meta:{private?:boolean;full_name?:string;archived?:boolean}):boolean{
  return meta.private===true && meta.full_name?.toLowerCase()===DATA_REPOSITORY.toLowerCase() && meta.archived!==true;
 }

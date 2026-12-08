@@ -57,6 +57,14 @@ try {
  await page.waitForFunction(()=>document.querySelector('.kpis')?.textContent?.includes('1h 30min'));
  await select('Auditoria').click();
  await page.getByText('teste.pdf',{exact:true}).waitFor();
+ // Reuse the existing public presenter portrait locally and retain empty-profile initials.
+ await select('Perfil').click();
+ await page.getByText('Nome completo',{exact:true}).waitFor();
+ assert.equal(await page.locator('.profile-avatar img').count(),0);
+ await page.locator('.formgrid input').first().fill('Perfil de teste');
+ await page.waitForFunction(()=>{const img=document.querySelector('.profile-avatar img');return img?.complete&&img.naturalWidth>0});
+ await select('Painel').click();
+ await page.waitForFunction(()=>{const img=document.querySelector('.profile-avatar img');return img?.complete&&img.naturalWidth>0});
  assert.deepEqual(errors,[]);await page.close();
  const mobile=await open({width:390,height:844},'no-preference');
  await mobile.page.locator('nav [data-menu="Cursos"]').click();

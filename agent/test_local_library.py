@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from local_library import eligible,plan,apply_plan,write_download,filename_year
+from local_library import eligible,plan,apply_plan,write_download,filename_year,sync_preview
 
 class LibraryTest(unittest.TestCase):
     def test_organization_and_ignored_folders(self):
@@ -29,6 +29,23 @@ class LibraryTest(unittest.TestCase):
             self.assertFalse(write_download(root,"2026","../../CON.pdf","application/pdf",h,b"test")[1])
             with self.assertRaises(ValueError):write_download(root,"2026","x.pdf","application/pdf",h,b"changed")
             self.assertEqual(filename_year("2025-01-01 a 2026-01-01.pdf"),"")
+    def test_partial_dates(self):
+        self.assertEqual(filename_year("curso 2025-06.png"),"2025")
+        self.assertEqual(filename_year("curso 06-2025.pdf"),"2025")
+        self.assertEqual(filename_year("curso 2025.pdf"),"2025")
+        self.assertEqual(filename_year("curso 2025 e 2026.pdf"),"")
+        self.assertEqual(filename_year("curso 2025-13.pdf"),"")
+        self.assertEqual(filename_year("curso 2025-06 e 2026-01.pdf"),"")
+        self.assertEqual(filename_year("trilha 2025 - 2026-04-17.pdf"),"2026")
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"2025").mkdir()
+            (root/"2025"/"curso 2025-06.png").write_bytes(b"local")
+            self.assertEqual(plan(root,{}),[])
+            h=hashlib.sha256(b"local").hexdigest()
+            self.assertEqual(sync_preview(root,{"docs":[{"id":h,"path":"stored"}]}),[])
+            rows=sync_preview(root,{"docs":[{"id":"remote","name":"outro.pdf","path":"stored"}]})
+            self.assertEqual({r["action"] for r in rows},{"revisar novo arquivo","receber"})
+            self.assertEqual((root/"2025"/"curso 2025-06.png").read_bytes(),b"local")
     def test_no_overwrite(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp);(root/"2026").mkdir()

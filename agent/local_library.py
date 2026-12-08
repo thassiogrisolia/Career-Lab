@@ -39,8 +39,18 @@ def filename_year(name):
         for m in re.finditer(pattern,name):
             try:matches.add(dt.date(*(int(m.groups()[i]) for i in order)).isoformat())
             except ValueError:pass
-    # A filename with several dates cannot decide the completion year.
-    return next(iter(matches))[:4] if len(matches)==1 else ""
+    # Complete dates take priority; multiple distinct dates remain ambiguous.
+    if matches:return next(iter(matches))[:4] if len(matches)==1 else ""
+    stem=Path(name).stem
+    months=set()
+    for pattern,order in [(r"(?<![\d.-])((?:19|20)\d{2})[-.](0[1-9]|1[0-2])(?![\d.-])",(0,1)),(r"(?<![\d.-])(0[1-9]|1[0-2])[-.]((?:19|20)\d{2})(?![\d.-])",(1,0))]:
+        for m in re.finditer(pattern,stem):
+            y,month=(m.groups()[i] for i in order)
+            months.add((y,month))
+    if months:return next(iter(months))[0] if len(months)==1 else ""
+    # Bare years are accepted only if unambiguous and not part of a malformed date.
+    years=set(re.findall(r"(?<![\d.-])(?:19|20)\d{2}(?![\d.-])",stem))
+    return next(iter(years)) if len(years)==1 else ""
 def manifest_years(state):
     courses={str(c["id"]):c for c in state.get("courses",[])}
     result={}
@@ -73,6 +83,23 @@ def plan(root,state):
         if target.exists():
             rows.append(dict(action="revisar",source=str(p),target=str(target),sha256=h,reason="Destino já existe; nenhum arquivo será sobrescrito"));continue
         rows.append(dict(action="mover",source=str(p),target=str(target),sha256=h,reason=source))
+    return rows
+def sync_preview(root,state):
+    """Compare local hashes and manifest without modifying either side."""
+    local={}
+    for p in eligible(root):
+        h=digest(p);local.setdefault(h,[]).append(p)
+    active={d["id"]:d for d in state.get("docs",[])}
+    excluded={d["id"] for d in state.get("excludedDocs",[])}
+    rows=[]
+    for h,paths in local.items():
+        d=active.get(h)
+        if h in excluded:continue
+        if d and d.get("path"):continue
+        rows.append(dict(action="enviar conhecido" if d else "revisar novo arquivo",source=str(paths[0]),sha256=h))
+    for h,d in active.items():
+        if d.get("path") and h not in local and not attendance(d.get("name","")):
+            rows.append(dict(action="receber",name=d.get("name",""),sha256=h))
     return rows
 def safe_move(root,row):
     source=Path(row["source"]);target=Path(row["target"]);expected=row["sha256"]

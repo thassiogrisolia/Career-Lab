@@ -4,7 +4,7 @@ import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
 import windows_credentials as credentials
-from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance
+from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance, sync_preview
 REPO="thassiogrisolia/Career-Lab-Data"
 MANIFEST="vault/manifest.json"
 ACCESS_KEY="vault/access-key.json"
@@ -138,6 +138,7 @@ def main():
     p.add_argument("--root",type=pathlib.Path)
     p.add_argument("--forget-token",action="store_true",help="Esquecer token associado a este usuário Windows")
     p.add_argument("--new-token",action="store_true",help="Informar outro token sem usar o salvo")
+    p.add_argument("--preview-sync",action="store_true",help="Conferência de envio/recebimento sem modificar dados")
     p.add_argument("--watch",action="store_true")
     p.add_argument("--download",action="store_true",help="Receber originais cifrados do cofre para pastas anuais")
     p.add_argument("--organize",action="store_true",help="Ensaio de organização, sem alterar arquivos ou dados remotos")
@@ -146,6 +147,7 @@ def main():
     if a.forget_token:
         credentials.forget_token();print("Token local esquecido.");return
     if not a.root:p.error("--root é obrigatório")
+    if a.preview_sync and (a.organize or a.apply or a.watch or a.download):p.error("--preview-sync é uma operação separada")
     if a.apply and not a.organize:p.error("--apply exige --organize")
     if a.organize and (a.watch or a.download):p.error("Organização é uma operação separada; não combine com watch/download")
     if not a.root.is_dir():raise SystemExit("Pasta não existe")
@@ -172,6 +174,12 @@ def main():
             try:credentials.save_token(token);print("Token associado ao usuário Windows.")
             except Exception:print("Não foi possível lembrar o token; operação pode prosseguir.")
     token=None
+    if a.preview_sync:
+        rows=sync_preview(a.root,verified_state)
+        for row in rows:print(json.dumps(row,ensure_ascii=False))
+        for action in ("enviar conhecido","revisar novo arquivo","receber"):
+            print(action.capitalize()+":",sum(r["action"]==action for r in rows))
+        print("ENSAIO DE SINCRONIZAÇÃO: nenhum arquivo ou dado remoto alterado.");return
     if a.organize:
         rows=plan(a.root,verified_state)
         for row in rows:print(json.dumps(row,ensure_ascii=False))

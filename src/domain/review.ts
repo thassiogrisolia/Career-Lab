@@ -36,6 +36,6 @@ export function restoreDocument(s:State,id:string):State{
 }
 export function restoreCourse(s:State,id:string):State{
  const c=s.excludedCourses?.find(x=>x.id===id);if(!c||s.courses.some(x=>x.id===id))throw Error('Registro não pode ser restaurado.');
- const next={...s,excludedCourses:s.excludedCourses?.filter(x=>x.id!==id),courses:[...s.courses,{...c,docIds:[]}]};
- return (s.excludedDocs||[]).filter(d=>d.courseId===id).reduce((a,d)=>restoreDocument(a,d.id),next);
+ const next:State={...s,excludedCourses:s.excludedCourses?.filter(x=>x.id!==id),courses:[...s.courses,{...c,docIds:[]}]};
+ return (s.excludedDocs||[]).filter(d=>d.courseId===id).reduce<State>((a,d)=>restoreDocument(a,d.id),next);
 }

@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'tests/navigation.browser.mjs'
+      - 'tests/menuMotion.test.mjs'
       - 'public/**'
       - 'index.html'
       - 'package.json'
@@ -30,6 +32,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/navigation.browser.mjs
       - name: Verify source repository contains no vault or private documents
         run: |
           test -z "$(git ls-files 'vault/**' 'migration/**' '*.pdf' '*.xlsx' '*.docx' '*.zip' '*.pem' '*.key')"

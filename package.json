@@ -1,7 +1,7 @@
 {
   "name": "career-lab",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -24,6 +24,7 @@
   "devDependencies": {
     "@types/react": "^18.3.20",
     "@types/react-dom": "^18.3.6",
-    "@types/node": "^22.15.3"
+    "@types/node": "^22.15.3",
+    "playwright": "^1.51.1"
   }
 }

@@ -1,0 +1,17 @@
+/* Matrix Lab navigation timings; Career Lab green accent. */
+nav.cl-nav{isolation:isolate}
+nav.cl-nav .nav-indicator{position:absolute;z-index:-1;top:0;left:0;transform:translate(var(--nav-x,0px),var(--nav-y,0px));background:color-mix(in srgb,var(--green) 13%,var(--panel));border:1px solid var(--green);border-radius:8px;box-shadow:0 0 12px #39d46b30;pointer-events:none}
+nav.cl-nav.nav-ready .nav-indicator{transition:transform .34s cubic-bezier(.2,.75,.25,1),width .28s ease,height .28s ease}
+nav.cl-nav button{z-index:0;transition:color .24s ease,background .24s ease;transform:none!important}
+nav.cl-nav button.active{border-color:transparent;background:transparent;box-shadow:none}
+nav.cl-nav button:hover:not(.active){background:color-mix(in srgb,var(--green) 6%,transparent)}
+#cl-view[data-transition]{will-change:transform,opacity,clip-path,filter}
+#cl-view[data-transition="leaving"]{pointer-events:none}
+@media(max-width:760px),(max-width:1000px) and (hover:none) and (pointer:coarse){
+ nav.cl-nav .nav-indicator{display:none}
+ nav.cl-nav button.active{background:color-mix(in srgb,var(--green) 12%,var(--panel));border-color:var(--green)}
+}
+@media(prefers-reduced-motion:reduce){
+ nav.cl-nav.nav-ready .nav-indicator,nav.cl-nav button{transition:none!important}
+ #cl-view[data-transition]{will-change:auto}
+}

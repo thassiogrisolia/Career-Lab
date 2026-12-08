@@ -46,6 +46,26 @@ class LibraryTest(unittest.TestCase):
             rows=sync_preview(root,{"docs":[{"id":"remote","name":"outro.pdf","path":"stored"}]})
             self.assertEqual({r["action"] for r in rows},{"revisar novo arquivo","receber"})
             self.assertEqual((root/"2025"/"curso 2025-06.png").read_bytes(),b"local")
+    def test_taught_and_confirmed_only(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"Ministrados Thassio").mkdir()
+            p=root/"PMV 2026-08-31.pdf";p.write_bytes(b"taught")
+            q=root/"Ministrados Thassio"/"outro 2025-01-01.pdf";q.write_bytes(b"new")
+            (root/"Ministrados Thassio"/"Lista de Presença.pdf").write_bytes(b"skip")
+            h=hashlib.sha256(b"taught").hexdigest()
+            self.assertEqual(set(eligible(root)),{p,q})
+            self.assertEqual(plan(root,{},confirmed_only=True),[])
+            state={"courses":[{"id":"t","kind":"Ministrado","completedOn":"2026-08-31"}],"docs":[{"id":h,"courseId":"t","path":"stored","year":"2026"}]}
+            rows=plan(root,state,confirmed_only=True)
+            self.assertEqual(len(rows),1)
+            self.assertEqual(Path(rows[0]["target"]).parent.name,"Ministrados Thassio")
+            self.assertEqual(apply_plan(root,rows)[0]["result"],"movido")
+            self.assertFalse(p.exists())
+            self.assertEqual(plan(root,state,confirmed_only=True),[])
+            data=b"download";dh=hashlib.sha256(data).hexdigest()
+            dest,created=write_download(root,None,"ministrado.pdf","application/pdf",dh,data,ministrado=True)
+            self.assertTrue(created)
+            self.assertEqual(dest.parent.name,"Ministrados Thassio")
     def test_no_overwrite(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp);(root/"2026").mkdir()

@@ -4,7 +4,7 @@ import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
 import windows_credentials as credentials
-from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance, sync_preview
+from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance, sync_preview, filename_year, TAUGHT, document_kind
 REPO="thassiogrisolia/Career-Lab-Data"
 MANIFEST="vault/manifest.json"
 ACCESS_KEY="vault/access-key.json"
@@ -14,6 +14,7 @@ EXTS={".pdf",".png",".jpg",".jpeg",".webp"}
 def b64(x): return base64.b64encode(x).decode("ascii")
 def un64(x): return base64.b64decode(x)
 def now(): return dt.datetime.now(dt.timezone.utc).isoformat()
+def log_time(): return dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).isoformat(timespec="seconds")
 def key_for(password,salt): return hashlib.pbkdf2_hmac("sha256",password.encode(),salt,600000,32)
 def seal(key,data,path):
     iv=os.urandom(12)
@@ -93,20 +94,27 @@ def sync(root,store,password):
     docs={d["id"]:d for d in s["docs"]};n=0;errors=0
     for p in files(root):
         try:
-            if p.stat().st_size>10*1024*1024:print("Ignorado (>10 MB):",p.name);continue
-            data=p.read_bytes();h=hashlib.sha256(data).hexdigest()
+            initial=p.stat()
+            if initial.st_size>10*1024*1024 or initial.st_size<=0:print("Ignorado (tamanho inválido):",p.name);continue
+            if time.time()-initial.st_mtime<15:continue
+            data=p.read_bytes();final=p.stat()
+            if (initial.st_size,initial.st_mtime_ns)!=(final.st_size,final.st_mtime_ns) or len(data)!=initial.st_size:continue
+            h=hashlib.sha256(data).hexdigest()
             if any(d.get("id")==h for d in s.get("excludedDocs",[])):continue
             if h in docs and docs[h].get("path"):continue
             d=docs.get(h)
             if not d:
-                date=suggested_date(p.name);year=date[:4] or (p.parent.name if re.fullmatch(r"\d{4}",p.parent.name) else "0000");cid=str(uuid.uuid4())
-                c=dict(id=cid,title=p.stem,category="A classificar",institution="",completedOn=date,minutes=suggested_minutes(p.name),expiresOn="",renewalId="",kind="Individual",status="Pendente de revisão",verification="Pendente",notes="Importado pelo agente Windows. Conferir informações no certificado.",investment=0,validationUrl="",docIds=[h])
+                date=suggested_date(p.name);year=date[:4] or filename_year(p.name) or (p.parent.name if is_year(p.parent.name) else "0000");cid=str(uuid.uuid4())
+                c=dict(id=cid,title=p.stem,category="A classificar",institution="",completedOn=date,minutes=suggested_minutes(p.name),expiresOn="",renewalId="",kind="Ministrado" if p.parent==root/TAUGHT else "Individual",status="Pendente de revisão",verification="Pendente",notes="Importado pelo agente Windows. Conferir informações no certificado.",investment=0,validationUrl="",docIds=[h])
                 d=dict(id=h,name=p.name,year=year,mime=mimetypes.guess_type(p.name)[0] or "application/octet-stream",size=len(data),path="",courseId=cid,verification="Pendente",validationUrl="",method="SHA-256 local",checkedOn="",signature="Não avaliada",notes="Revisão necessária")
             path="vault/documents/"+d["year"]+"/"+h+".bin"
             old=store.read(path)
             if old:
                 if hashlib.sha256(open_seal(key,old[1],path)).hexdigest()!=h:raise ValueError("Integridade divergente")
-            else:store.put(path,seal(key,data,path))
+            else:
+                store.put(path,seal(key,data,path))
+                confirmed=store.read(path)
+                if not confirmed or hashlib.sha256(open_seal(key,confirmed[1],path)).hexdigest()!=h:raise ValueError("Envio não confirmado")
             if h not in docs:s["courses"].append(c);s["docs"].append(d);docs[h]=d
             d["path"]=path;d["size"]=len(data);n+=1;print("Sincronizado:",p.name)
         except Exception as e:errors+=1;print("Falha:",p.name,type(e).__name__,str(e))
@@ -118,22 +126,52 @@ def sync(root,store,password):
 def receive(root,store,password):
     _,_,key,state=load_manifest(store,password)
     known={digest(p) for p in files(root)}
-    years=manifest_years(state);n=0;errors=0
+    years=manifest_years(state);kinds=document_kind(state);n=0;errors=0
     for d in state.get("docs",[]):
         h=d["id"];path=d.get("path");year=years.get(h)
         if not path or h in known or attendance(d.get("name","")):continue
-        if not year:print("Revisar ano:",d.get("name",""));continue
+        if not year and kinds.get(h)!="Ministrado":print("Revisar ano:",d.get("name",""));continue
         try:
             if not re.fullmatch(r"vault/documents/\d{4}/"+re.escape(h)+r"\.bin",path):raise ValueError("Caminho incompatível com hash")
             raw=store.read(path)
             if not raw:raise ValueError("Arquivo remoto não encontrado")
             data=open_seal(key,raw[1],path)
-            dest,created=write_download(root,year,d["name"],d["mime"],h,data)
+            dest,created=write_download(root,year,d["name"],d["mime"],h,data,ministrado=kinds.get(h)=="Ministrado")
             known.add(h)
             if created:n+=1;print("Recebido:",dest)
         except Exception as e:errors+=1;print("Falha ao receber:",d.get("name",""),type(e).__name__,str(e))
     print("Recebidos:",n,"| Falhas:",errors)
     return errors
+
+def organize_confirmed(root,store,password):
+    # Re-read the committed manifest. A failed or conflicting upload cannot trigger a move.
+    _,_,key,state=load_manifest(store,password)
+    docs={d["id"]:d for d in state["docs"]}
+    approved=[];errors=0
+    for row in plan(root,state,confirmed_only=True):
+        if row["action"]!="mover":
+            print("Organização pendente:",row["source"],row["reason"]);continue
+        try:
+            h=row["sha256"];path=docs[h]["path"]
+            if not re.fullmatch(r"vault/documents/\d{4}/"+re.escape(h)+r"\.bin",path):raise ValueError("Caminho divergente")
+            remote=store.read(path)
+            if not remote or hashlib.sha256(open_seal(key,remote[1],path)).hexdigest()!=h:raise ValueError("Original remoto não confirmado")
+            approved.append(row)
+        except Exception as e:errors+=1;print("Organização não autorizada:",row["source"],type(e).__name__,str(e))
+    if approved:
+        report=apply_plan(root,approved)
+        for row in report:
+            print("Organização:",row["result"],row["source"],"=>",row["target"])
+            errors+=row["result"]!="movido"
+    return errors
+
+def cycle(root,store,password,download,auto):
+    print(log_time(),"Início do sincronismo",flush=True)
+    failures=sync(root,store,password)
+    if download:failures+=receive(root,store,password)
+    if auto and not failures:failures+=organize_confirmed(root,store,password)
+    print(log_time(),"Fim do sincronismo | Falhas:",failures,flush=True)
+    return failures
 
 def main():
     p=argparse.ArgumentParser(description="Career Lab: biblioteca privada local")
@@ -142,12 +180,18 @@ def main():
     p.add_argument("--new-token",action="store_true",help="Informar outro token sem usar o salvo")
     p.add_argument("--preview-sync",action="store_true",help="Conferência de envio/recebimento sem modificar dados")
     p.add_argument("--watch",action="store_true")
+    p.add_argument("--auto",action="store_true",help="Sincronizar a cada 60 segundos e organizar somente arquivos verificados")
+    p.add_argument("--log-file",type=pathlib.Path,help="Log local UTF-8")
     p.add_argument("--unattended",action="store_true",help="Execução autorizada sem interação; exige token salvo e acesso sem senha")
     p.add_argument("--review-list",action="store_true",help="Listar pendências de cursos e documentos, somente leitura")
     p.add_argument("--download",action="store_true",help="Receber originais cifrados do cofre para pastas anuais")
     p.add_argument("--organize",action="store_true",help="Ensaio de organização, sem alterar arquivos ou dados remotos")
     p.add_argument("--apply",action="store_true",help="Executar a organização exibida, após confirmação")
     a=p.parse_args()
+    if a.auto and not (a.watch and a.download and a.unattended):p.error("--auto exige --watch --download --unattended")
+    if a.log_file:
+        a.log_file.parent.mkdir(parents=True,exist_ok=True)
+        sys.stdout=sys.stderr=a.log_file.open("a",encoding="utf-8",buffering=1)
     if a.forget_token:
         credentials.forget_token();print("Token local esquecido.");return
     if not a.root:p.error("--root é obrigatório")
@@ -205,27 +249,32 @@ def main():
         report=apply_plan(a.root,rows);print("Movidos:",sum(r["result"]=="movido" for r in report),"| Relatório JSONL na raiz.")
         return
     if not a.unattended and input("Autoriza enviar os documentos ao cofre privado"+(" e receber certificados na pasta local" if a.download else "")+"? [s/N] ").lower()!="s":return
-    print(now(),"Início do sincronismo inicial",flush=True)
-    errors=sync(a.root,store,password)
-    if a.download:errors+=receive(a.root,store,password)
-    print(now(),"Fim do sincronismo inicial | Falhas:",errors,flush=True)
+    errors=cycle(a.root,store,password,a.download,a.auto)
     if a.watch:
-        last=None;last_manifest=None;print("Agente aguardando solicitações (Ctrl+C para sair).")
+        last=None;last_manifest=None
+        previous=store.read(STATUS)
+        if previous:
+            try:last=json.loads(previous[1]).get("requestSha")
+            except (ValueError,TypeError):pass
+        print(log_time(),"Agente ativo; consulta a cada 60 segundos.",flush=True)
         while True:
             try:
+                time.sleep(60)
                 request=store.read(REQUEST)
-                if request and request[0]!=last:
-                    print(now(),"Solicitação recebida",request[0],flush=True)
-                    failures=sync(a.root,store,password)
-                    if a.download:failures+=receive(a.root,store,password)
-                    previous=store.read(STATUS)
-                    store.put(STATUS,json.dumps(dict(requestSha=request[0],failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
-                    print(now(),"Retorno registrado no Career Lab | Falhas:",failures,flush=True)
-                    last=request[0]
-                if a.download:
+                pending=bool(request and request[0]!=last)
+                if pending:print(log_time(),"Solicitação recebida",request[0],flush=True)
+                if pending or a.auto:
+                    failures=cycle(a.root,store,password,a.download,a.auto)
+                    if pending:
+                        previous=store.read(STATUS)
+                        store.put(STATUS,json.dumps(dict(requestSha=request[0],failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
+                        print(log_time(),"Retorno registrado no Career Lab | Falhas:",failures,flush=True)
+                        last=request[0]
+                elif a.download:
                     manifest=store.read(MANIFEST)
                     if manifest and manifest[0]!=last_manifest:
                         if receive(a.root,store,password)==0:last_manifest=manifest[0]
-            except Exception as e:print("Sincronismo interrompido:",type(e).__name__,str(e))
-            time.sleep(60)
-if __name__=="__main__":main()
+            except Exception as e:print(log_time(),"Sincronismo interrompido:",type(e).__name__,str(e),flush=True)
+if __name__=="__main__":
+    try:main()
+    except KeyboardInterrupt:print(log_time(),"Agente encerrado.",flush=True)

@@ -8,6 +8,7 @@ import re
 import unicodedata
 EXTS={".pdf",".png",".jpg",".jpeg",".webp"}
 YEAR=re.compile(r"\d{4}")
+TAUGHT="Ministrados Thassio"
 def is_year(value):
     return bool(YEAR.fullmatch(str(value))) and str(value)!="0000"
 def safe_child(p):
@@ -22,7 +23,7 @@ def eligible(root):
     for p in sorted(root.iterdir()):
         if not safe_child(p):continue
         if p.is_file() and p.suffix.lower() in EXTS and not attendance(p.name):yield p
-        elif p.is_dir() and is_year(p.name):
+        elif p.is_dir() and (is_year(p.name) or p.name==TAUGHT):
             for f in sorted(p.iterdir()):
                 if safe_child(f) and f.is_file() and f.suffix.lower() in EXTS and not attendance(f.name):yield f
 def digest(p):
@@ -67,18 +68,35 @@ def year_dir(root,year,create=False):
     if target.exists() and not target.is_dir():raise ValueError("Ano não é uma pasta")
     if create:target.mkdir(exist_ok=True)
     return target
-def plan(root,state):
+def taught_dir(root,create=False):
+    target=root/TAUGHT
+    if not safe_child(target) or (target.exists() and not target.is_dir()):raise ValueError("Pasta de ministrados insegura")
+    if create:target.mkdir(exist_ok=True)
+    return target
+def document_kind(state):
+    courses={str(c["id"]):c for c in state.get("courses",[])}
+    return {d["id"]:courses.get(str(d.get("courseId")),{}).get("kind") for d in state.get("docs",[])}
+def plan(root,state,confirmed_only=False):
     known=manifest_years(state)
+    kinds=document_kind(state)
+    stored={d["id"] for d in state.get("docs",[]) if d.get("path")}
     rows=[]
     for p in eligible(root):
         h=digest(p)
         if any(d.get('id')==h for d in state.get('excludedDocs',[])):continue
-        year=known.get(h);source="manifesto"
-        if not year:
-            year=filename_year(p.name);source="nome do arquivo"
-        if not year:
-            rows.append(dict(action="revisar",source=str(p),sha256=h,reason="Ano de conclusão não confirmado"));continue
-        target=year_dir(root,year)/p.name
+        if confirmed_only and h not in stored:continue
+        if kinds.get(h)=="Ministrado":
+            target=taught_dir(root)/p.name;source="ministrado no manifesto"
+        elif p.parent==root/TAUGHT:
+            # Never move an existing taught-folder document into an annual folder based on inference.
+            continue
+        else:
+            year=known.get(h);source="manifesto"
+            if not year:
+                year=filename_year(p.name);source="nome do arquivo"
+            if not year:
+                rows.append(dict(action="revisar",source=str(p),sha256=h,reason="Ano de conclusão não confirmado"));continue
+            target=year_dir(root,year)/p.name
         if p==target:continue
         if target.exists():
             rows.append(dict(action="revisar",source=str(p),target=str(target),sha256=h,reason="Destino já existe; nenhum arquivo será sobrescrito"));continue
@@ -103,10 +121,12 @@ def sync_preview(root,state):
     return rows
 def safe_move(root,row):
     source=Path(row["source"]);target=Path(row["target"]);expected=row["sha256"]
-    if source.parent!=root and (source.parent.parent!=root or not is_year(source.parent.name)):raise ValueError("Origem não autorizada")
-    if target.parent!=year_dir(root,target.parent.name) or target.name!=source.name:raise ValueError("Destino não autorizado")
+    if source.parent!=root and (source.parent.parent!=root or not (is_year(source.parent.name) or source.parent.name==TAUGHT)):raise ValueError("Origem não autorizada")
+    folder=taught_dir(root) if target.parent.name==TAUGHT else year_dir(root,target.parent.name)
+    if target.parent!=folder or target.name!=source.name:raise ValueError("Destino não autorizado")
     if not safe_child(source) or not safe_child(source.parent) or digest(source)!=expected:raise ValueError("Origem mudou após ensaio")
-    year_dir(root,target.parent.name,True)
+    if target.parent.name==TAUGHT:taught_dir(root,True)
+    else:year_dir(root,target.parent.name,True)
     # Hard link is exclusive (never replaces a destination); both names point to the same bytes.
     # If NTFS or the source does not support hard links, stop and keep the original.
     os.link(source,target)
@@ -134,9 +154,9 @@ def safe_filename(name,h,mime):
     stem=re.sub(r'[<>:"/\\|?*\x00-\x1f]',"_",Path(clean).stem).strip(" .")[:110].strip(" .")
     if not stem or re.fullmatch(r"(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?",stem):stem="Certificado-"+h[:12]
     return stem+ext
-def write_download(root,year,name,mime,h,data):
+def write_download(root,year,name,mime,h,data,ministrado=False):
     if not re.fullmatch(r"[a-f0-9]{64}",h) or hashlib.sha256(data).hexdigest()!=h:raise ValueError("SHA-256 divergente")
-    folder=year_dir(root,year,True)
+    folder=taught_dir(root,True) if ministrado else year_dir(root,year,True)
     filename=safe_filename(name,h,mime);dest=folder/filename
     if dest.exists():
         if safe_child(dest) and dest.is_file() and digest(dest)==h:return dest,False

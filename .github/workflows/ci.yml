@@ -18,4 +18,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - run: python -m py_compile agent/sync.py
+      - run: python -m py_compile agent/sync.py agent/local_library.py
+      - run: python -m unittest discover -s agent -p 'test_*.py'

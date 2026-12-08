@@ -1,0 +1,39 @@
+import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from local_library import eligible,plan,apply_plan,write_download,filename_year
+
+class LibraryTest(unittest.TestCase):
+    def test_organization_and_ignored_folders(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            old=root/"cert 2025-01-10.pdf";old.write_bytes(b"original")
+            (root/"Anexos").mkdir();(root/"Anexos"/"ignore.pdf").write_bytes(b"x")
+            (root/"2024").mkdir();(root/"2024"/"inside.pdf").write_bytes(b"old")
+            h=hashlib.sha256(b"original").hexdigest()
+            state={"courses":[{"id":"x","completedOn":"2026-01-02"}],"docs":[{"id":h,"courseId":"x","year":"2025"}]}
+            rows=plan(root,state)
+            self.assertEqual(len(list(eligible(root))),2)
+            self.assertTrue(old.exists());self.assertFalse((root/"2026").exists())
+            move=next(r for r in rows if r["action"]=="mover")
+            self.assertEqual(Path(move["target"]).parent.name,"2026")
+            apply_plan(root,rows)
+            self.assertFalse(old.exists());self.assertEqual((root/"2026"/old.name).read_bytes(),b"original")
+            self.assertTrue((root/"Anexos"/"ignore.pdf").exists())
+    def test_duplicate_and_conflict(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);h=hashlib.sha256(b"test").hexdigest()
+            p,created=write_download(root,"2026","../../CON.pdf","application/pdf",h,b"test")
+            self.assertTrue(created);self.assertEqual(p.parent,root/"2026")
+            self.assertFalse(write_download(root,"2026","../../CON.pdf","application/pdf",h,b"test")[1])
+            with self.assertRaises(ValueError):write_download(root,"2026","x.pdf","application/pdf",h,b"changed")
+            self.assertEqual(filename_year("2025-01-01 a 2026-01-01.pdf"),"")
+    def test_no_overwrite(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"2026").mkdir()
+            name="curso 2026-01-01.pdf";(root/name).write_bytes(b"source");(root/"2026"/name).write_bytes(b"destination")
+            rows=plan(root,{})
+            self.assertFalse(any(r["action"]=="mover" for r in rows))
+            self.assertEqual((root/name).read_bytes(),b"source")
+if __name__=="__main__":unittest.main()

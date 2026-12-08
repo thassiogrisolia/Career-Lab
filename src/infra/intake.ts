@@ -1,0 +1,36 @@
+import type {State,Course,Certificate} from '../domain/types.ts';
+import type {Vault} from './vault.ts';
+import {hash} from './crypto.ts';
+import {extract} from './documents.ts';
+import {suggestCertificate,certificateYear,documentPath} from '../domain/certificateIntake.ts';
+import {blankCourse,safeLink,validateCourse} from '../domain/courses.ts';
+export type Intake={id:string;name:string;mime:string;bytes:Uint8Array;course:Course;excerpt:string;existingId:string;duplicate:boolean;qr:string};
+export async function inspectCertificate(file:File,state:State):Promise<Intake>{
+ if(!/\.(pdf|png|jpe?g|webp)$/i.test(file.name)||file.size<=0||file.size>10*1024*1024)throw Error('Selecione um PDF, PNG, JPG ou WEBP de até 10 MB.');
+ const bytes=new Uint8Array(await file.arrayBuffer()),id=await hash(bytes);
+ const mime=/\.pdf$/i.test(file.name)?'application/pdf':/\.png$/i.test(file.name)?'image/png':/\.webp$/i.test(file.name)?'image/webp':'image/jpeg';
+ const existing=state.docs.find(d=>d.id===id),linked=state.courses.find(c=>c.id===existing?.courseId);
+ const info=existing?.path?{text:'',qr:existing.validationUrl}:await extract(bytes,mime);
+ const s=suggestCertificate(file.name,info.text,info.qr);
+ const course=linked?structuredClone(linked):{...blankCourse(),title:s.title,institution:s.institution,completedOn:s.completedOn,minutes:s.minutes,validationUrl:s.validationUrl,status:'Pendente de revisão' as const,verification:info.qr?'QR lido':'Pendente'};
+ return {id,name:file.name,mime,bytes,course,excerpt:s.textExcerpt,existingId:linked?.id||'',duplicate:!!existing?.path,qr:info.qr};
+}
+export async function commitCertificate(item:Intake,course:Course,existingId:string,state:State,vault:Vault){
+ const known=state.docs.find(d=>d.id===item.id);
+ if(known?.path)return {state,duplicate:true};
+ const s=structuredClone(state);
+ const linked=existingId?s.courses.find(c=>c.id===existingId):undefined;
+ if(existingId&&!linked)throw Error('Curso existente não encontrado.');
+ const c=linked||structuredClone(course);
+ validateCourse(c);
+ const year=certificateYear(c.completedOn),path=documentPath(year,item.id);
+ await vault.putDocument(path,item.bytes,item.id);
+ const old=s.docs.find(d=>d.id===item.id);
+ const d:Certificate={id:item.id,name:old?.name||item.name,year,mime:item.mime,size:item.bytes.length,path,courseId:c.id,verification:old?.verification||(item.qr?'QR lido':'Conferido'),validationUrl:safeLink(old?.validationUrl||c.validationUrl||item.qr),method:old?.method||'SHA-256 e conferência de cadastro',checkedOn:old?.checkedOn||'',signature:old?.signature||'Não avaliada',notes:old?.notes||'Autenticação externa não realizada'};
+ if(old)s.docs=s.docs.map(x=>x.id===d.id?d:x);else s.docs.push(d);
+ s.courses=s.courses.map(x=>({...x,docIds:x.docIds.filter(id=>id!==d.id)}));
+ const target=s.courses.find(x=>x.id===c.id);
+ if(target){target.docIds=[...new Set([...target.docIds,d.id])];if(!target.validationUrl)target.validationUrl=d.validationUrl;}
+ else{s.courses.push({...c,docIds:[d.id]});}
+ return {state:s,duplicate:false};
+}

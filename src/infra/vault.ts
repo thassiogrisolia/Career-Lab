@@ -32,6 +32,7 @@ export class Vault {
   const envelope=await sealManifest(s,this.key,this.salt,MANIFEST);
   this.sha=await this.store.put(MANIFEST,enc.encode(JSON.stringify(envelope)),this.sha);
  }
+ async ensureInitialized(s:State){if(!this.sha)await this.save({...s,updatedAt:new Date().toISOString()});}
  async putDocument(path:string,bytes:Uint8Array,id:string){
   validatePath(path,id);
   if(!this.sha)throw Error('Salve o cofre inicial antes de enviar documentos.');

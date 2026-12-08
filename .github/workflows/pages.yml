@@ -7,6 +7,7 @@ on:
       - 'src/**'
       - 'tests/navigation.browser.mjs'
       - 'tests/menuMotion.test.mjs'
+      - 'tests/intake.test.mjs'
       - 'public/**'
       - 'index.html'
       - 'package.json'

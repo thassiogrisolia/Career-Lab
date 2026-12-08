@@ -8,3 +8,10 @@ Requer Python 3.11+ e dependências: `py -m pip install -r agent/requirements.tx
 5. Para receber solicitações do botão Configurações > Solicitar sincronismo, execute com `--watch`. Mantenha o PC ligado e o processo aberto. A cada 60 segundos, consulta o marcador de solicitação no GitHub. O botão Sincronizar no celular atualiza o cadastro remoto após o agente concluir.
  
 A pasta raiz aceita documentos soltos para migração; apenas subpastas anuais diretas YYYY são lidas. Não percorre outras pastas. A pasta de origem pode estar em qualquer disco local, mesmo se anteriormente sincronizada por OneDrive; o agente não usa nenhuma API OneDrive. O agente não faz OCR nem autentica emissores. Antes de enviar, confirme autorização dos documentos corporativos. Em conflito de edição, não sobrescreve o manifesto; repita a sincronização após atualizar. A senha permanece na memória enquanto o processo estiver em execução.
+
+## V0.2.2: organização e recebimento
+O agente não é necessário para acessar o site ou enviar certificados pelo celular. É necessário para atualizar a pasta física do Windows remotamente.
+- Ensaio: `py agent/sync.py --root "C:\caminho\~TREINAMENTOS" --organize`. Lê o manifesto por hash, propõe pastas anuais; não grava nem move nada.
+- Definitivo: mesmo comando com `--apply`. Revise o plano e digite ORGANIZAR. Nunca sobrescreve destinos. Arquivos com data incerta ou conflito ficam para revisão. O relatório JSONL é gravado na raiz. Usa hard link exclusivo e verifica SHA-256 antes de remover o nome antigo; se o sistema de arquivos não suportar, mantém o original.
+- Sincronização bidirecional: `py agent/sync.py --root "C:\caminho\~TREINAMENTOS" --watch --download`. Enquanto o agente estiver aberto, recebe os documentos novos do cofre e os coloca na pasta anual, inclusive envios do celular. Nomes conflitantes ganham sufixo de hash. Arquivos idênticos não são duplicados; anos desconhecidos ficam para revisão. Nunca percorre subpastas não anuais.
+- Não combine a organização com sincronismo: execute o ensaio e a organização separadamente.

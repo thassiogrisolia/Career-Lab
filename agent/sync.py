@@ -2,6 +2,7 @@
 import argparse, base64, datetime as dt, getpass, hashlib, json, mimetypes, os, pathlib, re, time, uuid
 import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download
 REPO="thassiogrisolia/Career-Lab-Data"
 MANIFEST="vault/manifest.json"
 REQUEST="vault/sync-request.json"
@@ -49,13 +50,7 @@ class Store:
         r=self.session.put(self.base+"/contents/"+quote(path,safe="/"),json=payload,timeout=120)
         r.raise_for_status()
         return r.json()["content"]["sha"]
-def files(root):
-    for p in sorted(root.iterdir()):
-        if p.is_symlink():continue
-        if p.is_file() and p.suffix.lower() in EXTS:yield p
-        elif p.is_dir() and re.fullmatch(r"\d{4}",p.name):
-            for f in sorted(p.iterdir()):
-                if f.is_file() and not f.is_symlink() and f.suffix.lower() in EXTS:yield f
+def files(root):return eligible(root)
 def suggested_date(name):
     for pattern,order in [(r"(?<!\d)((?:19|20)\d{2})[-.](\d{2})[-.](\d{2})(?!\d)",(0,1,2)),(r"(?<!\d)(\d{2})[-.](\d{2})[-.]((?:19|20)\d{2})(?!\d)",(2,1,0))]:
         m=re.search(pattern,name)
@@ -68,7 +63,7 @@ def suggested_minutes(name):
     if m:return int(m.group(1))
     m=re.search(r"\b(\d+)\s*h\b",name,re.I)
     return int(m.group(1))*60 if m else 0
-def sync(root,store,password):
+def load_manifest(store,password):
     raw=store.read(MANIFEST)
     if not raw:raise ValueError("Inicialize e salve o cofre na interface primeiro.")
     sha,blob=raw;e=json.loads(blob)
@@ -76,6 +71,10 @@ def sync(root,store,password):
     salt=un64(e["salt"]);key=key_for(password,salt)
     s=json.loads(open_seal(key,un64(e["iv"])+un64(e["data"]),MANIFEST))
     if s.get("schema")!=1:raise ValueError("Schema desconhecido")
+    return sha,salt,key,s
+
+def sync(root,store,password):
+    sha,salt,key,s=load_manifest(store,password)
     docs={d["id"]:d for d in s["docs"]};n=0;errors=0
     for p in files(root):
         try:
@@ -100,23 +99,66 @@ def sync(root,store,password):
         store.put(MANIFEST,json.dumps(dict(version=1,salt=b64(salt),iv=b64(b[:12]),data=b64(b[12:]))).encode(),sha)
     print("Sincronizados:",n,"| Falhas:",errors)
     return errors
+def receive(root,store,password):
+    _,_,key,state=load_manifest(store,password)
+    known={digest(p) for p in files(root)}
+    years=manifest_years(state);n=0;errors=0
+    for d in state.get("docs",[]):
+        h=d["id"];path=d.get("path");year=years.get(h)
+        if not path or h in known:continue
+        if not year:print("Revisar ano:",d.get("name",""));continue
+        try:
+            if not re.fullmatch(r"vault/documents/\d{4}/"+re.escape(h)+r"\.bin",path):raise ValueError("Caminho incompatível com hash")
+            raw=store.read(path)
+            if not raw:raise ValueError("Arquivo remoto não encontrado")
+            data=open_seal(key,raw[1],path)
+            dest,created=write_download(root,year,d["name"],d["mime"],h,data)
+            known.add(h)
+            if created:n+=1;print("Recebido:",dest)
+        except Exception as e:errors+=1;print("Falha ao receber:",d.get("name",""),type(e).__name__,str(e))
+    print("Recebidos:",n,"| Falhas:",errors)
+    return errors
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--root",type=pathlib.Path,required=True);p.add_argument("--watch",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description="Career Lab: biblioteca privada local")
+    p.add_argument("--root",type=pathlib.Path,required=True)
+    p.add_argument("--watch",action="store_true")
+    p.add_argument("--download",action="store_true",help="Receber originais cifrados do cofre para pastas anuais")
+    p.add_argument("--organize",action="store_true",help="Ensaio de organização, sem alterar arquivos ou dados remotos")
+    p.add_argument("--apply",action="store_true",help="Executar a organização exibida, após confirmação")
+    a=p.parse_args()
+    if a.apply and not a.organize:p.error("--apply exige --organize")
+    if a.organize and (a.watch or a.download):p.error("Organização é uma operação separada; não combine com watch/download")
     if not a.root.is_dir():raise SystemExit("Pasta não existe")
+    a.root=a.root.resolve()
     print("Arquivos elegíveis:",sum(1 for _ in files(a.root)))
-    if input("Autoriza enviar os documentos ao cofre GitHub privado? [s/N] ").lower()!="s":return
     store=Store(getpass.getpass("Token GitHub: "));password=getpass.getpass("Senha do cofre: ")
-    sync(a.root,store,password)
+    if a.organize:
+        _,_,_,state=load_manifest(store,password);rows=plan(a.root,state)
+        for row in rows:print(json.dumps(row,ensure_ascii=False))
+        print("A mover:",sum(r["action"]=="mover" for r in rows),"| Revisar:",sum(r["action"]=="revisar" for r in rows))
+        if not a.apply:print("ENSAIO: nenhum arquivo alterado.");return
+        if input("Confirma mover APENAS os itens exibidos? Digite ORGANIZAR: ")!="ORGANIZAR":return
+        report=apply_plan(a.root,rows);print("Movidos:",sum(r["result"]=="movido" for r in report),"| Relatório JSONL na raiz.")
+        return
+    if input("Autoriza enviar os documentos ao cofre privado"+(" e receber certificados na pasta local" if a.download else "")+"? [s/N] ").lower()!="s":return
+    errors=sync(a.root,store,password)
+    if a.download:errors+=receive(a.root,store,password)
     if a.watch:
-        last=None;print("Agente aguardando solicitações (Ctrl+C para sair).")
+        last=None;last_manifest=None;print("Agente aguardando solicitações (Ctrl+C para sair).")
         while True:
             try:
                 request=store.read(REQUEST)
                 if request and request[0]!=last:
                     failures=sync(a.root,store,password)
+                    if a.download:failures+=receive(a.root,store,password)
                     previous=store.read(STATUS)
                     store.put(STATUS,json.dumps(dict(requestSha=request[0],failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
                     last=request[0]
+                if a.download:
+                    manifest=store.read(MANIFEST)
+                    if manifest and manifest[0]!=last_manifest:
+                        if receive(a.root,store,password)==0:last_manifest=manifest[0]
             except Exception as e:print("Sincronismo interrompido:",type(e).__name__,str(e))
             time.sleep(60)
 if __name__=="__main__":main()

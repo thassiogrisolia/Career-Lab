@@ -1,6 +1,17 @@
 name: Publicar shell Career Lab
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - '.github/workflows/pages.yml'
 permissions:
   contents: read
   pages: write
@@ -19,6 +30,11 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: Verify publishable files
+        run: |
+          test -f dist/index.html
+          test ! -e dist/vault
+          test -z "$(find dist -type f \( -iname '*.pdf' -o -iname '*.xlsx' -o -iname '*.bin' -o -iname '*.zip' -o -iname '*.pem' \) -print)"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -17,10 +17,10 @@ Crie um token fine-grained no GitHub, limitado ao Career-Lab, com Contents read/
  
 ## Migração
 1. Desbloqueie o cofre.
-2. Importe a planilha de auditoria (abas Cursos e Auditoria).
+2. Importe a planilha de auditoria (abas Cursos e Auditoria) ou restaure o cadastro inicial JSON. **Salve o cofre antes de enviar arquivos.**
 3. Selecione a pasta ~TREINAMENTOS no computador. Apenas PDFs/imagens soltos na raiz e arquivos diretamente dentro de subpastas YYYY são considerados. Outras subpastas são ignoradas.
 4. Revise os novos documentos. O SHA-256 associa os arquivos aos registros de auditoria já importados. Novos cursos ficam pendentes até revisão.
-5. Salve no GitHub. No celular, desbloqueie o mesmo cofre e use Sincronizar.
+5. No celular, desbloqueie o mesmo cofre e use Atualizar dados. Em Configurações, solicite sincronismo ao agente Windows; o sistema aguarda o retorno e atualiza o cadastro.
  
 O agente Windows permite sincronizar a pasta diretamente ao GitHub sem OneDrive. Veja agent/README.md. O celular não lê a pasta do Windows diretamente. Nenhum original é movido ou excluído.
  

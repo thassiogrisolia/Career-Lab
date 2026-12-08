@@ -5,6 +5,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 REPO="thassiogrisolia/Career-Lab"
 MANIFEST="vault/manifest.json"
 REQUEST="vault/sync-request.json"
+STATUS="vault/sync-status.json"
 EXTS={".pdf",".png",".jpg",".jpeg",".webp"}
 def b64(x): return base64.b64encode(x).decode("ascii")
 def un64(x): return base64.b64decode(x)
@@ -48,7 +49,7 @@ def files(root):
             for f in sorted(p.iterdir()):
                 if f.is_file() and not f.is_symlink() and f.suffix.lower() in EXTS:yield f
 def suggested_date(name):
-    for pattern,order in [(r"(?<!\d)(20\d{2})[-.](\d{2})[-.](\d{2})(?!\d)",(0,1,2)),(r"(?<!\d)(\d{2})[-.](\d{2})[-.](20\d{2})(?!\d)",(2,1,0))]:
+    for pattern,order in [(r"(?<!\d)((?:19|20)\d{2})[-.](\d{2})[-.](\d{2})(?!\d)",(0,1,2)),(r"(?<!\d)(\d{2})[-.](\d{2})[-.]((?:19|20)\d{2})(?!\d)",(2,1,0))]:
         m=re.search(pattern,name)
         if m:
             try:return dt.date(*(int(m.groups()[i]) for i in order)).isoformat()
@@ -104,7 +105,10 @@ def main():
             try:
                 request=store.read(REQUEST)
                 if request and request[0]!=last:
-                    if sync(a.root,store,password)==0:last=request[0]
+                    failures=sync(a.root,store,password)
+                    previous=store.read(STATUS)
+                    store.put(STATUS,json.dumps(dict(requestSha=request[0],failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
+                    last=request[0]
             except Exception as e:print("Sincronismo interrompido:",type(e).__name__,str(e))
             time.sleep(60)
 if __name__=="__main__":main()

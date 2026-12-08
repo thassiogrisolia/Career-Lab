@@ -41,3 +41,32 @@ class AutoTest(unittest.TestCase):
             store=FakeStore();self.assertEqual(sync(root,store,None),0)
             c=load_manifest(store,None)[3]["courses"][0]
             self.assertEqual((c["kind"],c["minutes"],c["status"]),("Ministrado",150,"Pendente de revisão"))
+
+class RequestOnlyTest(unittest.TestCase):
+    def test_only_new_button_request_triggers_work(self):
+        from sync import poll_request, REQUEST, STATUS
+        store=FakeStore();calls=[]
+        def run():calls.append("sync");return 0
+        self.assertIsNone(poll_request(store,None,run))
+        self.assertEqual(calls,[])
+        store.data[REQUEST]=("req-1",b"{}")
+        self.assertEqual(poll_request(store,"req-1",run),"req-1")
+        self.assertEqual(calls,[])
+        last=poll_request(store,None,run)
+        self.assertEqual(last,"req-1")
+        self.assertEqual(calls,["sync"])
+        self.assertEqual(json.loads(store.read(STATUS)[1])["requestSha"],"req-1")
+        self.assertEqual(poll_request(store,last,run),last)
+        self.assertEqual(calls,["sync"])
+        store.data[REQUEST]=("req-2",b"{}")
+        self.assertEqual(poll_request(store,last,run),"req-2")
+        self.assertEqual(calls,["sync","sync"])
+    def test_failed_request_is_not_repeated(self):
+        from sync import poll_request, REQUEST, STATUS
+        store=FakeStore();store.data[REQUEST]=("req",b"{}");calls=[]
+        def fail():calls.append(1);raise ValueError("test")
+        last=poll_request(store,None,fail)
+        self.assertEqual(last,"req")
+        self.assertEqual(json.loads(store.read(STATUS)[1])["failures"],1)
+        self.assertEqual(poll_request(store,last,fail),last)
+        self.assertEqual(calls,[1])

@@ -165,13 +165,32 @@ def organize_confirmed(root,store,password):
             errors+=row["result"]!="movido"
     return errors
 
-def cycle(root,store,password,download,auto):
+def cycle(root,store,password,download,organize):
     print(log_time(),"Início do sincronismo",flush=True)
     failures=sync(root,store,password)
     if download:failures+=receive(root,store,password)
-    if auto and not failures:failures+=organize_confirmed(root,store,password)
+    if organize and not failures:failures+=organize_confirmed(root,store,password)
     print(log_time(),"Fim do sincronismo | Falhas:",failures,flush=True)
     return failures
+
+def poll_request(store,last,run):
+    """Read only the request marker while idle. Never scan files without a new request."""
+    request=store.read(REQUEST)
+    if not request or request[0]==last:return last
+    current=request[0]
+    print(log_time(),"Solicitação recebida",current,flush=True)
+    try:
+        failures=run()
+    except Exception as e:
+        failures=1
+        print(log_time(),"Falha no sincronismo:",type(e).__name__,str(e),flush=True)
+    try:
+        previous=store.read(STATUS)
+        store.put(STATUS,json.dumps(dict(requestSha=current,failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
+        print(log_time(),"Retorno registrado no Career Lab | Falhas:",failures,flush=True)
+    except Exception as e:
+        print(log_time(),"Falha ao registrar retorno; nova solicitação necessária:",type(e).__name__,str(e),flush=True)
+    return current
 
 def main():
     p=argparse.ArgumentParser(description="Career Lab: biblioteca privada local")
@@ -180,7 +199,6 @@ def main():
     p.add_argument("--new-token",action="store_true",help="Informar outro token sem usar o salvo")
     p.add_argument("--preview-sync",action="store_true",help="Conferência de envio/recebimento sem modificar dados")
     p.add_argument("--watch",action="store_true")
-    p.add_argument("--auto",action="store_true",help="Sincronizar a cada 60 segundos e organizar somente arquivos verificados")
     p.add_argument("--log-file",type=pathlib.Path,help="Log local UTF-8")
     p.add_argument("--unattended",action="store_true",help="Execução autorizada sem interação; exige token salvo e acesso sem senha")
     p.add_argument("--review-list",action="store_true",help="Listar pendências de cursos e documentos, somente leitura")
@@ -188,7 +206,6 @@ def main():
     p.add_argument("--organize",action="store_true",help="Ensaio de organização, sem alterar arquivos ou dados remotos")
     p.add_argument("--apply",action="store_true",help="Executar a organização exibida, após confirmação")
     a=p.parse_args()
-    if a.auto and not (a.watch and a.download and a.unattended):p.error("--auto exige --watch --download --unattended")
     if a.log_file:
         a.log_file.parent.mkdir(parents=True,exist_ok=True)
         sys.stdout=sys.stderr=a.log_file.open("a",encoding="utf-8",buffering=1)
@@ -202,7 +219,7 @@ def main():
     if a.organize and (a.watch or a.download):p.error("Organização é uma operação separada; não combine com watch/download")
     if not a.root.is_dir():raise SystemExit("Pasta não existe")
     a.root=a.root.resolve()
-    print("Arquivos elegíveis:",sum(1 for _ in files(a.root)))
+    if not a.watch:print("Arquivos elegíveis:",sum(1 for _ in files(a.root)))
     token=None
     if not a.new_token:
         try:token=credentials.read_token()
@@ -249,32 +266,20 @@ def main():
         report=apply_plan(a.root,rows);print("Movidos:",sum(r["result"]=="movido" for r in report),"| Relatório JSONL na raiz.")
         return
     if not a.unattended and input("Autoriza enviar os documentos ao cofre privado"+(" e receber certificados na pasta local" if a.download else "")+"? [s/N] ").lower()!="s":return
-    errors=cycle(a.root,store,password,a.download,a.auto)
-    if a.watch:
-        last=None;last_manifest=None
-        previous=store.read(STATUS)
-        if previous:
-            try:last=json.loads(previous[1]).get("requestSha")
-            except (ValueError,TypeError):pass
-        print(log_time(),"Agente ativo; consulta a cada 60 segundos.",flush=True)
-        while True:
-            try:
-                time.sleep(60)
-                request=store.read(REQUEST)
-                pending=bool(request and request[0]!=last)
-                if pending:print(log_time(),"Solicitação recebida",request[0],flush=True)
-                if pending or a.auto:
-                    failures=cycle(a.root,store,password,a.download,a.auto)
-                    if pending:
-                        previous=store.read(STATUS)
-                        store.put(STATUS,json.dumps(dict(requestSha=request[0],failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
-                        print(log_time(),"Retorno registrado no Career Lab | Falhas:",failures,flush=True)
-                        last=request[0]
-                elif a.download:
-                    manifest=store.read(MANIFEST)
-                    if manifest and manifest[0]!=last_manifest:
-                        if receive(a.root,store,password)==0:last_manifest=manifest[0]
-            except Exception as e:print(log_time(),"Sincronismo interrompido:",type(e).__name__,str(e),flush=True)
+    if not a.watch:
+        raise SystemExit(1 if cycle(a.root,store,password,a.download,False) else 0)
+    # On startup, only restore the acknowledged request marker; no initial sync.
+    last=None
+    previous=store.read(STATUS)
+    if previous:
+        try:last=json.loads(previous[1]).get("requestSha")
+        except (ValueError,TypeError):pass
+    print(log_time(),"Agente ativo: sincronismo somente por solicitação do Career Lab.",flush=True)
+    while True:
+        try:
+            last=poll_request(store,last,lambda:cycle(a.root,store,password,a.download,True))
+        except Exception as e:print(log_time(),"Consulta de solicitação indisponível:",type(e).__name__,str(e),flush=True)
+        time.sleep(60)
 if __name__=="__main__":
     try:main()
     except KeyboardInterrupt:print(log_time(),"Agente encerrado.",flush=True)

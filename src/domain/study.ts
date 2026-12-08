@@ -11,12 +11,12 @@ export function docPending(s:State,c:Course){return counted(c)&&!!c.rhStatus&&!h
 export function guardRh(s:State){if(s.courses.some(rhPending))throw Error('Há certificados aguardando envio ao RH. Registre o envio ou indique que não se aplica antes de solicitar a importação em lote.')}
 export function completeStudy(s:State,input:Pick<Course,'title'|'institution'|'completedOn'|'minutes'|'track'>,radar?:RadarItem):State{
  const c:Course={...blankCourse(),...input,title:input.title.trim(),institution:input.institution.trim(),category:input.track==='TIC'?'TIC e dados':input.track==='Rodovias'?'Infraestrutura rodoviária':'A classificar',status:'Concluído',rhStatus:'Pendente',rhSentOn:'',studyTracked:true,radarId:radar?.id};
- if(!validDate(c.completedOn)||c.completedOn>today()||c.minutes>1440)throw Error('Informe uma data de conclusão válida e até 1440 minutos.');
+ if(!validDate(c.completedOn)||c.completedOn>today())throw Error('Informe uma data de conclusão válida.');
  validateCourse(c);
  if(s.courses.some(x=>counted(x)&&((radar&&x.radarId===radar.id)||(normalized(x.title)===normalized(c.title)&&x.completedOn===c.completedOn))))throw Error('Treinamento já cadastrado. Edite a ficha existente.');
  return {...s,courses:[...s.courses,c],radar:s.radar.map(x=>x.id===radar?.id?{...x,status:'Concluído'}:x)};
 }
-export function studyMinutes(s:State,day:string){const registered=s.courses.filter(c=>counted(c)&&c.studyTracked&&c.completedOn===day).reduce((n,c)=>n+c.minutes,0);return Math.max(s.agenda[day]||0,registered)}
+export function studyMinutes(s:State,day:string){const registered=s.courses.filter(c=>counted(c)&&c.studyTracked&&c.minutes<=1440&&c.completedOn===day).reduce((n,c)=>n+c.minutes,0);return Math.max(s.agenda[day]||0,registered)}
 export function setRh(s:State,id:string,status:NonNullable<Course['rhStatus']>,date=today()):State{
  if(status==='Enviado'&&(!validDate(date)||date>today()))throw Error('Informe uma data de envio válida.');
  return {...s,courses:s.courses.map(c=>c.id===id?{...c,rhStatus:status,rhSentOn:status==='Enviado'?date:''}:c)}

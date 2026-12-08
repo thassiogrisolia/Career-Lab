@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+*.pem
+*.key
+*.xlsx
+*.pdf
+*.zip
+__pycache__/
+.venv/

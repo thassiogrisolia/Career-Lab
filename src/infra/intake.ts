@@ -1,3 +1,4 @@
+import {excludedHash} from '../domain/review.ts';
 import type {State,Course,Certificate} from '../domain/types.ts';
 import type {Vault} from './vault.ts';
 import {hash} from './crypto.ts';
@@ -16,7 +17,7 @@ export async function inspectCertificate(file:File,state:State):Promise<Intake>{
  return {id,name:file.name,mime,bytes,course,excerpt:s.textExcerpt,existingId:linked?.id||'',duplicate:!!existing?.path,qr:info.qr};
 }
 export async function commitCertificate(item:Intake,course:Course,existingId:string,state:State,vault:Vault){
- const known=state.docs.find(d=>d.id===item.id);
+ if(excludedHash(state,item.id))throw Error('Documento arquivado. Restaure-o pela Auditoria antes de importar novamente.');const known=state.docs.find(d=>d.id===item.id);
  if(known?.path)return {state,duplicate:true};
  const s=structuredClone(state);
  const linked=existingId?s.courses.find(c=>c.id===existingId):undefined;

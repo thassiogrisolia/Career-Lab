@@ -2,7 +2,7 @@
 import argparse, base64, datetime as dt, getpass, hashlib, json, mimetypes, os, pathlib, re, time, uuid
 import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download
+from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance
 REPO="thassiogrisolia/Career-Lab-Data"
 MANIFEST="vault/manifest.json"
 REQUEST="vault/sync-request.json"
@@ -80,6 +80,7 @@ def sync(root,store,password):
         try:
             if p.stat().st_size>10*1024*1024:print("Ignorado (>10 MB):",p.name);continue
             data=p.read_bytes();h=hashlib.sha256(data).hexdigest()
+            if any(d.get("id")==h for d in s.get("excludedDocs",[])):continue
             if h in docs and docs[h].get("path"):continue
             d=docs.get(h)
             if not d:
@@ -105,7 +106,7 @@ def receive(root,store,password):
     years=manifest_years(state);n=0;errors=0
     for d in state.get("docs",[]):
         h=d["id"];path=d.get("path");year=years.get(h)
-        if not path or h in known:continue
+        if not path or h in known or attendance(d.get("name","")):continue
         if not year:print("Revisar ano:",d.get("name",""));continue
         try:
             if not re.fullmatch(r"vault/documents/\d{4}/"+re.escape(h)+r"\.bin",path):raise ValueError("Caminho incompatível com hash")

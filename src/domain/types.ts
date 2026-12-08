@@ -1,7 +1,7 @@
 export type CourseStatus='Interesse'|'Inscrito'|'Em andamento'|'Concluído'|'Pendente de revisão';
-export type Course={id:string;title:string;category:string;institution:string;completedOn:string;minutes:number;expiresOn:string;renewalId:string;kind:'Individual'|'Trilha agregada';status:CourseStatus;verification:string;notes:string;investment:number;validationUrl:string;docIds:string[]};
+export type Course={id:string;title:string;category:string;institution:string;completedOn:string;minutes:number;expiresOn:string;renewalId:string;kind:'Individual'|'Trilha agregada'|'Ministrado';status:CourseStatus;verification:string;notes:string;investment:number;validationUrl:string;docIds:string[]};
 export type Certificate={id:string;name:string;year:string;mime:string;size:number;path:string;courseId:string;verification:string;validationUrl:string;method:string;checkedOn:string;signature:string;notes:string};
 export type RadarItem={id:string;title:string;institution:string;track:'TIC'|'Rodovias'|'Acadêmico';minutes:number|null;url:string;credential:string;status:CourseStatus;notes:string};
 export type Profile={name:string;title:string;company:string;education:string;about:string;projects:string};
-export type State={schema:1;profile:Profile;courses:Course[];docs:Certificate[];radar:RadarItem[];agenda:Record<string,number>;updatedAt:string};
+export type State={schema:1;profile:Profile;courses:Course[];docs:Certificate[];radar:RadarItem[];agenda:Record<string,number>;updatedAt:string;excludedDocs?:Certificate[];excludedCourses?:Course[];reviewLog?:{at:string;action:string;source:Course;targetId?:string}[]};
 export type Envelope={version:1;salt:string;iv:string;data:string};

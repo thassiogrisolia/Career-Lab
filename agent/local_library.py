@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import unicodedata
 EXTS={".pdf",".png",".jpg",".jpeg",".webp"}
 YEAR=re.compile(r"\d{4}")
 def is_year(value):
@@ -12,13 +13,18 @@ def is_year(value):
 def safe_child(p):
     junction=getattr(p,"is_junction",lambda:False)
     return not p.is_symlink() and not junction()
+def attendance(name):
+    text=unicodedata.normalize('NFD',name.lower())
+    text=''.join(c for c in text if not unicodedata.combining(c))
+    text=re.sub(r'[^a-z0-9]+',' ',text)
+    return bool(re.search(r'\b(?:lista (?:de )?(?:presenca|frequencia))\b',text))
 def eligible(root):
     for p in sorted(root.iterdir()):
         if not safe_child(p):continue
-        if p.is_file() and p.suffix.lower() in EXTS:yield p
+        if p.is_file() and p.suffix.lower() in EXTS and not attendance(p.name):yield p
         elif p.is_dir() and is_year(p.name):
             for f in sorted(p.iterdir()):
-                if safe_child(f) and f.is_file() and f.suffix.lower() in EXTS:yield f
+                if safe_child(f) and f.is_file() and f.suffix.lower() in EXTS and not attendance(f.name):yield f
 def digest(p):
     h=hashlib.sha256()
     with p.open("rb") as f:
@@ -55,7 +61,9 @@ def plan(root,state):
     known=manifest_years(state)
     rows=[]
     for p in eligible(root):
-        h=digest(p);year=known.get(h);source="manifesto"
+        h=digest(p)
+        if any(d.get('id')==h for d in state.get('excludedDocs',[])):continue
+        year=known.get(h);source="manifesto"
         if not year:
             year=filename_year(p.name);source="nome do arquivo"
         if not year:

@@ -1,21 +1,33 @@
 import {useState} from 'react';
-import {rememberedDevice,forgetDevice,rememberDevice,recoverDevice} from '../infra/device.ts';
+import {rememberedDevice,forgetDevice,rememberDevice,recoverDevice,simpleRemembered,rememberSimpleDevice,recoverSimpleDevice} from '../infra/device.ts';
 import {Vault} from '../infra/vault.ts';
+import {LegacyPasswordRequired} from '../infra/accessKey.ts';
 import type {State} from '../domain/types.ts';
 export function Login({busy,error,run,onUnlock}:{busy:boolean;error:string;run:(fn:()=>Promise<void>)=>Promise<void>;onUnlock:(v:Vault,s:State,warning:string)=>void}){
- const [saved,SetSaved]=useState(rememberedDevice),[token,T]=useState(''),[password,P]=useState(''),[remember,R]=useState(saved);
- function forget(){try{forgetDevice();SetSaved(false);R(false);T('')}catch{alert('O navegador não permitiu limpar o armazenamento. Use as configurações de dados do site.')}}
+ const [saved,SetSaved]=useState<'simple'|'legacy'|''>(()=>simpleRemembered()?'simple':rememberedDevice()?'legacy':'');
+ const [token,T]=useState(''),[password,P]=useState(''),[legacy,L]=useState(saved==='legacy'),[remember,R]=useState(!!saved),[migrate,M]=useState(false);
+ function forget(){try{forgetDevice();SetSaved('');L(false);T('');P('');R(false);M(false)}catch{alert('O navegador não permitiu limpar o armazenamento. Use as configurações de dados do site.')}}
  return <main className="login"><form className="panel" autoComplete="off" onSubmit={e=>{e.preventDefault();void run(async()=>{
-  const actual=saved?await recoverDevice(password):token.trim();
-  const result=await Vault.unlock(actual,password);let warning='';
-  if(!saved&&remember){try{await rememberDevice(actual,password)}catch{warning='Cofre desbloqueado, mas o navegador não permitiu lembrar o dispositivo.'}}
-  T('');P('');onUnlock(result.vault,result.state,warning);
+  const actual=saved==='simple'?await recoverSimpleDevice():saved==='legacy'?await recoverDevice(password):token.trim();
+  let result:Awaited<ReturnType<typeof Vault.unlock>>;
+  try{result=await Vault.unlock(actual,password)}catch(e){if(e instanceof LegacyPasswordRequired)L(true);throw e}
+  let warning='';
+  if(!result.vault.tokenOnly&&migrate){
+   if(confirm('Ativar acesso somente por token? A chave será guardada no mesmo repositório privado. Quem tiver acesso a esse repositório poderá descriptografar os dados, inclusive versões anteriores. A proteção independente por senha será perdida. Os certificados não serão regravados.')){
+    try{await result.vault.enableTokenOnly(result.state)}catch{warning='Não foi possível confirmar a migração. Seu cofre continua acessível; tente entrar novamente.'}
+   }
+  }
+  try{
+   if(remember){if(result.vault.tokenOnly)await rememberSimpleDevice(actual);else await rememberDevice(actual,password)}
+   else if(saved)forgetDevice();
+  }catch{warning+=(warning?' ':'')+'Cofre desbloqueado, mas não foi possível lembrar este dispositivo.'}
+  T('');P('');onUnlock(result.vault,result.state,warning||(result.vault.tokenOnly?'Acesso somente por token ativo.':''));
  })}}>
- <h2>Desbloquear cofre privado</h2><p>Career-Lab-Data · acesso privado. A senha nunca é armazenada.</p>
- {saved?<><p className="tag good">Token criptografado neste dispositivo</p><div className="toolbar"><button type="button" disabled={busy} onClick={forget}>Trocar token / esquecer dispositivo</button></div></>:<label className="field">Token GitHub (somente Career-Lab-Data)<input type="password" name="career-github-token" required autoComplete="new-password" value={token} onChange={e=>T(e.target.value)}/></label>}
- <label className="field">Senha de criptografia (mínimo 12 caracteres)<input type="password" name="career-vault-password" required minLength={12} autoComplete="new-password" value={password} onChange={e=>P(e.target.value)}/></label>
- {!saved&&<label className="remember-choice"><input type="checkbox" checked={remember} onChange={e=>R(e.target.checked)}/> Lembrar este dispositivo (token cifrado pela senha)</label>}
+ <h2>Desbloquear cofre privado</h2><p>Career-Lab-Data · acesso privado.</p>
+ {saved?<><p className="tag good">{saved==='simple'?'Token associado a este dispositivo':'Token anteriormente salvo com senha'}</p><div className="toolbar"><button type="button" disabled={busy} onClick={forget}>Trocar token / esquecer dispositivo</button></div></>:<label className="field">Token GitHub (somente Career-Lab-Data)<input type="password" name="career-github-token" required autoComplete="new-password" value={token} onChange={e=>T(e.target.value)}/></label>}
+ {(legacy||saved==='legacy')&&<><label className="field">Senha original do cofre (somente para acesso antigo)<input type="password" name="career-vault-password" required minLength={12} autoComplete="new-password" value={password} onChange={e=>P(e.target.value)}/></label><label className="remember-choice"><input type="checkbox" checked={migrate} onChange={e=>M(e.target.checked)}/> Ativar acesso somente por token (sem senha adicional)</label><p className="muted">A chave será armazenada no repositório privado junto aos dados. O token e as permissões do GitHub passam a ser a única proteção de acesso. Esta opção não regrava seus certificados.</p></>}
+ <label className="remember-choice"><input type="checkbox" checked={remember} onChange={e=>R(e.target.checked)}/> Lembrar este dispositivo</label>
  <div className="toolbar"><button className="primary" disabled={busy}>{busy?'Verificando…':'Entrar'}</button></div>
- <p className="muted">Use somente em dispositivos confiáveis. Ao expirar o token, escolha Trocar token. A senha do cofre é a mesma em todos os dispositivos.</p>{error&&<p role="alert" className="error">{error}</p>}
+ <p className="muted">Use somente em dispositivos confiáveis. Ao expirar ou revogar o token, escolha Trocar token. Não compartilhe suas credenciais.</p>{error&&<p role="alert" className="error">{error}</p>}
  </form></main>
 }

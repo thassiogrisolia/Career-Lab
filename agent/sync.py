@@ -2,9 +2,12 @@
 import argparse, base64, datetime as dt, getpass, hashlib, json, mimetypes, os, pathlib, re, time, uuid
 import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.exceptions import InvalidTag
+import windows_credentials as credentials
 from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance
 REPO="thassiogrisolia/Career-Lab-Data"
 MANIFEST="vault/manifest.json"
+ACCESS_KEY="vault/access-key.json"
 REQUEST="vault/sync-request.json"
 STATUS="vault/sync-status.json"
 EXTS={".pdf",".png",".jpg",".jpeg",".webp"}
@@ -29,7 +32,7 @@ class Store:
             raise ValueError("Career-Lab-Data precisa existir, ser privado e não estar arquivado")
     @staticmethod
     def guard(path):
-        if not re.fullmatch(r"vault/(?:manifest\.json|sync-request\.json|sync-status\.json|documents/\d{4}/[a-f0-9]{64}\.bin)",path):
+        if not re.fullmatch(r"vault/(?:manifest\.json|access-key\.json|sync-request\.json|sync-status\.json|documents/\d{4}/[a-f0-9]{64}\.bin)",path):
             raise ValueError("Caminho fora do cofre autorizado")
     def read(self,path):
         self.guard(path)
@@ -68,8 +71,18 @@ def load_manifest(store,password):
     if not raw:raise ValueError("Inicialize e salve o cofre na interface primeiro.")
     sha,blob=raw;e=json.loads(blob)
     if e.get("version")!=1:raise ValueError("Versão desconhecida")
-    salt=un64(e["salt"]);key=key_for(password,salt)
-    s=json.loads(open_seal(key,un64(e["iv"])+un64(e["data"]),MANIFEST))
+    salt=un64(e["salt"])
+    access=store.read(ACCESS_KEY)
+    if access:
+        record=json.loads(access[1])
+        if record.get("version")!=1 or record.get("salt")!=b64(salt):raise ValueError("Registro de acesso não corresponde ao cofre.")
+        key=un64(record["key"])
+        if len(key)!=32:raise ValueError("Chave inválida.")
+    else:
+        if not password:raise ValueError("Ative acesso somente por token no Career Lab, ou informe a senha original.")
+        key=key_for(password,salt)
+    try:s=json.loads(open_seal(key,un64(e["iv"])+un64(e["data"]),MANIFEST))
+    except InvalidTag:raise ValueError("Não foi possível descriptografar o cofre. Nenhum arquivo foi alterado.") from None
     if s.get("schema")!=1:raise ValueError("Schema desconhecido")
     return sha,salt,key,s
 
@@ -122,20 +135,45 @@ def receive(root,store,password):
 
 def main():
     p=argparse.ArgumentParser(description="Career Lab: biblioteca privada local")
-    p.add_argument("--root",type=pathlib.Path,required=True)
+    p.add_argument("--root",type=pathlib.Path)
+    p.add_argument("--forget-token",action="store_true",help="Esquecer token associado a este usuário Windows")
+    p.add_argument("--new-token",action="store_true",help="Informar outro token sem usar o salvo")
     p.add_argument("--watch",action="store_true")
     p.add_argument("--download",action="store_true",help="Receber originais cifrados do cofre para pastas anuais")
     p.add_argument("--organize",action="store_true",help="Ensaio de organização, sem alterar arquivos ou dados remotos")
     p.add_argument("--apply",action="store_true",help="Executar a organização exibida, após confirmação")
     a=p.parse_args()
+    if a.forget_token:
+        credentials.forget_token();print("Token local esquecido.");return
+    if not a.root:p.error("--root é obrigatório")
     if a.apply and not a.organize:p.error("--apply exige --organize")
     if a.organize and (a.watch or a.download):p.error("Organização é uma operação separada; não combine com watch/download")
     if not a.root.is_dir():raise SystemExit("Pasta não existe")
     a.root=a.root.resolve()
     print("Arquivos elegíveis:",sum(1 for _ in files(a.root)))
-    store=Store(getpass.getpass("Token GitHub: "));password=getpass.getpass("Senha do cofre: ")
+    token=None
+    if not a.new_token:
+        try:token=credentials.read_token()
+        except Exception:print("Token local indisponível. Informe um novo.")
+    saved=bool(token)
+    if saved:print("Usando token associado a este usuário Windows.")
+    else:token=getpass.getpass("Token GitHub: ").strip()
+    try:
+        store=Store(token)
+        password=None if store.read(ACCESS_KEY) else getpass.getpass("Senha original do cofre: ")
+        _,_,_,verified_state=load_manifest(store,password)
+    except requests.HTTPError as exc:
+        print("GitHub recusou o acesso:",exc.response.status_code if exc.response is not None else "erro")
+        print("Use --new-token para substituir um token salvo.");return
+    except ValueError as exc:
+        print(str(exc));return
+    if not saved and credentials.supported():
+        if input("Lembrar token neste usuário Windows (DPAPI)? [s/N] ").strip().lower()=="s":
+            try:credentials.save_token(token);print("Token associado ao usuário Windows.")
+            except Exception:print("Não foi possível lembrar o token; operação pode prosseguir.")
+    token=None
     if a.organize:
-        _,_,_,state=load_manifest(store,password);rows=plan(a.root,state)
+        rows=plan(a.root,verified_state)
         for row in rows:print(json.dumps(row,ensure_ascii=False))
         print("A mover:",sum(r["action"]=="mover" for r in rows),"| Revisar:",sum(r["action"]=="revisar" for r in rows))
         if not a.apply:print("ENSAIO: nenhum arquivo alterado.");return

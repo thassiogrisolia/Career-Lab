@@ -2,6 +2,7 @@ import type {State,Envelope} from '../domain/types.ts';
 import {emptyState} from '../domain/radar.ts';
 import {GitHubStore} from './github.ts';
 import {enc,dec,random,keyFor,seal,open,sealManifest,openManifest,unb64,hash} from './crypto.ts';
+import {ACCESS_KEY,LegacyPasswordRequired,createAccessKey,verifyAccess} from './accessKey.ts';
 const MANIFEST='vault/manifest.json';
 const SYNC_STATUS='vault/sync-status.json';
 function validatePath(path:string,id:string){
@@ -9,18 +10,45 @@ function validatePath(path:string,id:string){
  if(!m||m[2]!==id)throw Error('Caminho de documento inválido');
 }
 export class Vault {
- private constructor(private store:GitHubStore,private key:CryptoKey,private salt:Uint8Array,private sha:string|undefined){}
- static async unlock(token:string,password:string){
-  if(password.length<12)throw Error('Senha de cofre: use pelo menos 12 caracteres.');
-  const store=new GitHubStore(token);await store.verify();
+ private constructor(private store:GitHubStore,private key:CryptoKey,private salt:Uint8Array,private sha:string|undefined,public tokenOnly=false){}
+ static async unlock(token:string,password=''){
+  const store=new GitHubStore(token.trim());await store.verify();
   const raw=await store.read(MANIFEST);
   const envelope=raw?JSON.parse(dec.decode(raw.bytes)) as Envelope:null;
   const salt=envelope?unb64(envelope.salt):random(16);
-  const key=await keyFor(password,salt);
+  const access=await store.read(ACCESS_KEY);
+  if(access){
+   if(!envelope)throw Error('Manifesto ausente; nenhum dado será recriado automaticamente.');
+   const {key,state}=await verifyAccess(JSON.parse(dec.decode(access.bytes)),envelope);
+   return {vault:new Vault(store,key,salt,raw?.sha,true),state:state as State};
+  }
+  if(!password)throw new LegacyPasswordRequired();
+  if(password.length<12)throw Error('Informe a senha original do cofre (mínimo 12 caracteres).');
+  const key=await keyFor(password,salt,true);
   const vault=new Vault(store,key,salt,raw?.sha);
-  const state=envelope?await openManifest(envelope,key,MANIFEST) as State:emptyState();
+  let state:State;
+  try{state=envelope?await openManifest(envelope,key,MANIFEST) as State:emptyState()}catch{throw Error('A senha não desbloqueou o cofre. Nenhum dado foi alterado.')}
   if(state.schema!==1)throw Error('Schema desconhecido');
   return {vault,state};
+ }
+ async enableTokenOnly(state:State){
+  if(this.tokenOnly)return;
+  await this.ensureInitialized(state);
+  await this.store.verify();
+  const raw=await this.store.read(MANIFEST);
+  if(!raw)throw Error('Manifesto ausente.');
+  const envelope=JSON.parse(dec.decode(raw.bytes)) as Envelope;
+  // Validate the existing key against the latest manifest before exposing it to private-repository access.
+  await openManifest(envelope,this.key,MANIFEST);
+  const existing=await this.store.read(ACCESS_KEY);
+  if(!existing){
+   const record=await createAccessKey(this.key,this.salt);
+   await this.store.put(ACCESS_KEY,enc.encode(JSON.stringify(record)));
+  }
+  const check=await this.store.read(ACCESS_KEY);
+  if(!check)throw Error('Não foi possível verificar a migração.');
+  const validated=await verifyAccess(JSON.parse(dec.decode(check.bytes)),envelope);
+  this.key=validated.key;this.tokenOnly=true;
  }
  async pull(){
   const raw=await this.store.read(MANIFEST);if(!raw){if(this.sha)throw Error('Manifesto remoto não encontrado.');return emptyState();}

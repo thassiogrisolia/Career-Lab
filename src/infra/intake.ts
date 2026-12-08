@@ -1,3 +1,4 @@
+import {matchingCourse,rhPending} from '../domain/study.ts';
 import {excludedHash} from '../domain/review.ts';
 import type {State,Course,Certificate} from '../domain/types.ts';
 import type {Vault} from './vault.ts';
@@ -14,7 +15,7 @@ export async function inspectCertificate(file:File,state:State):Promise<Intake>{
  const info=existing?.path?{text:'',qr:existing.validationUrl}:await extract(bytes,mime);
  const s=suggestCertificate(file.name,info.text,info.qr);
  const course=linked?structuredClone(linked):{...blankCourse(),title:s.title,institution:s.institution,completedOn:s.completedOn,minutes:s.minutes,validationUrl:s.validationUrl,status:'Pendente de revisão' as const,verification:info.qr?'QR lido':'Pendente'};
- return {id,name:file.name,mime,bytes,course,excerpt:s.textExcerpt,existingId:linked?.id||'',duplicate:!!existing?.path,qr:info.qr};
+ return {id,name:file.name,mime,bytes,course,excerpt:s.textExcerpt,existingId:linked?.id||matchingCourse(state,s.title,s.completedOn,s.minutes)?.id||'',duplicate:!!existing?.path,qr:info.qr};
 }
 export async function commitCertificate(item:Intake,course:Course,existingId:string,state:State,vault:Vault){
  if(excludedHash(state,item.id))throw Error('Documento arquivado. Restaure-o pela Auditoria antes de importar novamente.');const known=state.docs.find(d=>d.id===item.id);
@@ -23,6 +24,7 @@ export async function commitCertificate(item:Intake,course:Course,existingId:str
  const linked=existingId?s.courses.find(c=>c.id===existingId):undefined;
  if(existingId&&!linked)throw Error('Curso existente não encontrado.');
  const c=linked||structuredClone(course);
+ if(rhPending(c)||rhPending(matchingCourse(s,course.title,course.completedOn,course.minutes)||course))throw Error('Registre primeiro a entrega ao RH.');
  validateCourse(c);
  const year=certificateYear(c.completedOn),path=documentPath(year,item.id);
  await vault.putDocument(path,item.bytes,item.id);

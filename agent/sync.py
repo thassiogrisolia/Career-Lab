@@ -2,7 +2,7 @@
 import argparse, base64, datetime as dt, getpass, hashlib, json, mimetypes, os, pathlib, re, time, uuid
 import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-REPO="thassiogrisolia/Career-Lab"
+REPO="thassiogrisolia/Career-Lab-Data"
 MANIFEST="vault/manifest.json"
 REQUEST="vault/sync-request.json"
 STATUS="vault/sync-status.json"
@@ -23,8 +23,15 @@ class Store:
         self.verify()
     def verify(self):
         r=self.session.get(self.base,timeout=30);r.raise_for_status()
-        if not r.json().get("private"): raise ValueError("Repositório não é privado")
+        meta=r.json()
+        if meta.get("private") is not True or meta.get("full_name","").lower()!=REPO.lower() or meta.get("archived"):
+            raise ValueError("Career-Lab-Data precisa existir, ser privado e não estar arquivado")
+    @staticmethod
+    def guard(path):
+        if not re.fullmatch(r"vault/(?:manifest\.json|sync-request\.json|sync-status\.json|documents/\d{4}/[a-f0-9]{64}\.bin)",path):
+            raise ValueError("Caminho fora do cofre autorizado")
     def read(self,path):
+        self.guard(path)
         from urllib.parse import quote
         u=self.base+"/contents/"+quote(path,safe="/")
         r=self.session.get(u,timeout=60)
@@ -34,6 +41,7 @@ class Store:
         r=self.session.get(u,headers={"Accept":"application/vnd.github.raw+json"},timeout=60);r.raise_for_status()
         return j["sha"],r.content
     def put(self,path,data,sha=None):
+        self.guard(path)
         from urllib.parse import quote
         self.verify()
         payload={"message":"Career Lab: sincronização cifrada","content":b64(data)}

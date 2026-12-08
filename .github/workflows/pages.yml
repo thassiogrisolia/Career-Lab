@@ -30,6 +30,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: Verify source repository contains no vault or private documents
+        run: |
+          test -z "$(git ls-files 'vault/**' 'migration/**' '*.pdf' '*.xlsx' '*.docx' '*.zip' '*.pem' '*.key')"
       - name: Verify publishable files
         run: |
           test -f dist/index.html

@@ -8,3 +8,10 @@ dist/
 *.zip
 __pycache__/
 .venv/
+
+/vault/
+/migration/
+*.webp
+*.jpg
+*.jpeg
+*.png

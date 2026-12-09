@@ -18,7 +18,7 @@ try {
    if(u.pathname==='/repos/thassiogrisolia/Career-Lab-Data')return route.fulfill({status:200,headers,body:JSON.stringify({private:true,full_name:'thassiogrisolia/Career-Lab-Data',archived:false})});
    return route.fulfill({status:404,headers,body:'{}'});
   });
-  await page.goto(url);await page.locator('.brand .app-version').getByText('v0.3.4',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
+  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.3.4',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.locator('nav.cl-nav').waitFor();return {page,errors};
  }

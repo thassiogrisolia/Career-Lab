@@ -61,7 +61,7 @@ try {
  await sphere.waitFor();
  await sphere.getByLabel('Selecionar competência',{exact:true}).selectOption('fibra optica');
  await sphere.getByRole('heading',{name:'Fibra óptica',exact:true}).waitFor();
- await sphere.getByRole('button',{name:/Anel óptico/}).waitFor();
+ await sphere.locator('.sphere-related').getByRole('button',{name:/Anel óptico/}).waitFor();
  const node=sphere.locator('[data-skill="fibra optica"]');
  const before=await node.getAttribute('transform');
  await sphere.locator('svg').focus();

@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.6.4. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.7.0. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -57,3 +57,5 @@ V1.6.2: atualização complementar de experiências por identidade exata, preser
 V1.6.3: prioridade, prazo de acesso, progresso manual e link de continuidade no Radar. Agenda destaca urgências (até três dias restantes ou prioridade manual urgente); prazos vencidos permanecem no Radar, fora das sugestões. Datas e status pessoais são salvos somente no cofre. Catálogo inclui CLP Básico Mitsubishi, página específica e 12h oficiais.
 
 V1.6.4: busca no Radar, título vermelho e prazo explícito para urgências; CLP Básico em prioridade editorial alta. Atalhos #study? permitem aplicar dados de matrícula de um curso existente somente após confirmação no navegador; salve no cofre. Biblioteca escolar aceita históricos e certificados na mesma etapa.
+
+V1.7.0: importação histórica assistida por pacote auditado (agent/import_archive.py), datas parciais, horas-aula separadas de horas de relógio, biblioteca de reconhecimentos e vivências. O importador é executado localmente com token já salvo, mostra plano antes de escrever, usa SHA-256 e mantém versões substituídas recuperáveis. Não publica documentos no repositório público.

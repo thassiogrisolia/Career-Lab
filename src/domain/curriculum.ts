@@ -1,5 +1,5 @@
 import type {State,Course} from './types.ts';import {sortedEmployment,employmentLine,languageLine} from './trajectory.ts';import {schoolEducationLines} from './school.ts';
-import {counted,duration,dateBr,stats,safeLink} from './courses.ts';
+import {counted,courseDuration,courseDate,dateBr,stats,safeLink} from './courses.ts';
 export type CVMode='complete'|'executive';
 export type CVSection={title:string;lines:string[]};
 export const profileFields=[
@@ -24,11 +24,12 @@ export function cvModel(s:State,mode:CVMode){
  {title:'Idiomas',lines:p.languageRecords?.length?p.languageRecords.map(languageLine):lines(p.languages)},
  {title:'Publicações e pesquisas',lines:lines(p.publications)},
  {title:'Voluntariado e atividades complementares',lines:lines(p.volunteering)},
+ {title:'Reconhecimentos e vivências',lines:mode==='complete'?(s.recognitions||[]).map(d=>[d.title,d.institution,dateBr(d.date)].filter(Boolean).join(' · ')):[]},
  {title:'Recomendações profissionais',lines:lines(p.recommendations)}
  ].filter(x=>x.lines.length);
  return {name:p.name||'Perfil profissional',headline:p.title,company:p.company,location:p.location||'',contact:p.contact||'',links,sections,totals,all,featured,groups,taught,mode};
 }
-export function courseLine(c:Course){return [c.title,c.institution,duration(c.minutes),dateBr(c.completedOn)].filter(Boolean).join(' · ')}
+export function courseLine(c:Course){return [c.title,c.institution,courseDuration(c),courseDate(c)].filter(Boolean).join(' · ')}
 export function curriculumChecks(s:State){const p=s.profile;return [
  {label:'Título profissional',done:!!p.title.trim()},
  {label:'Resumo profissional',done:!!p.about.trim()},

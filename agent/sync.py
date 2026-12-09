@@ -392,6 +392,7 @@ def academic_sync(root,store,password,request):
     if request.get("manifestSha")!=sha:raise ValueError("Cadastro mudou; atualize os dados e solicite novamente")
     folder=school_folder(root)
     known={d["id"]:d for d in s.get("schoolDocs",[])}
+    superseded={d["id"] for d in s.get("archivedSchoolDocs",[])}
     other={d["id"] for d in s["docs"]+s.get("excludedDocs",[])}
     new=[];moves=[];errors=0
     # Preflight the local school files and existing archived event links.
@@ -403,6 +404,7 @@ def academic_sync(root,store,password,request):
             data=stable_bytes(p)
             if data is None or not data.startswith(b"%PDF-") or b"%%EOF" not in data[-2048:]:raise ValueError("PDF inválido ou ainda em gravação")
             h=hashlib.sha256(data).hexdigest()
+            if h in superseded:continue
             if h in other:raise ValueError("Documento já vinculado a curso; revisão necessária")
             if h in known:
                 verify_archived(store,key,known[h]);continue

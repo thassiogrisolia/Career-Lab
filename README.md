@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.4.1. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.4.2. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).

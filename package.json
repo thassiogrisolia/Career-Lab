@@ -1,7 +1,7 @@
 {
   "name": "career-lab",
   "private": true,
-  "version": "1.4.1",
+  "version": "1.4.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,7 +18,7 @@
     "chart.js": "^4.4.9",
     "pdfjs-dist": "^4.10.38",
     "exceljs": "^4.4.0",
-    "jsqr": "^1.4.1",
+    "jsqr": "^1.4.0",
     "docx": "^9.5.1",
     "jszip": "^3.10.1"
   },

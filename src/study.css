@@ -33,3 +33,6 @@
 .study-urgent{color:#fca5a5!important;font-weight:700}.study-high{color:#fbbf24!important;font-weight:600}.study-expired{color:var(--muted);font-weight:600}.light .study-urgent{color:#b91c1c!important}.light .study-high{color:#92400e!important}.urgent-study-row{border-left:3px solid #dc2626;padding-left:10px;gap:10px;flex-wrap:wrap}.urgent-study-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
 
 .study-urgent-title{color:#f87171!important;font-weight:750}.light .study-urgent-title{color:#b91c1c!important}
+
+/* Recognition shortcuts share the documentary KPI layout, with accessible gold text in both themes. */
+.dashboard-group.documents .kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}.dashboard-group.documents .kpi.recognition-kpi small,.dashboard-group.documents .kpi.recognition-kpi strong{color:#facc15}.dashboard-group.documents .kpi.recognition-kpi:hover,.dashboard-group.documents .kpi.recognition-kpi:focus-visible{border-color:#facc15}.light .dashboard-group.documents .kpi.recognition-kpi small,.light .dashboard-group.documents .kpi.recognition-kpi strong{color:#8a6200}.light .dashboard-group.documents .kpi.recognition-kpi:hover,.light .dashboard-group.documents .kpi.recognition-kpi:focus-visible{border-color:#8a6200}.dashboard-group.documents .kpi small{text-align:center;overflow-wrap:anywhere}

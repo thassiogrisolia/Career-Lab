@@ -65,3 +65,5 @@ V1.8.0: mapa de competências por áreas, gráficos com todos os rótulos, grupo
 V1.8.1: esfera SVG com projeção 3D, arraste, rotação opcional, seleção por teclado, filtros e relações temáticas explicadas; preserva o mapa de competências e utiliza somente os dados do perfil desbloqueado localmente.
 
 V1.8.2: painel de reconhecimentos e vivências com abertura direta dos PDFs; regularização privada com leitura local dos PDFs e gravação em uma única ação. Arquivos digitalizados sem texto são tratados por metadados auditados, e classificações incertas permanecem para conferência.
+
+V1.8.3: honrarias e moções e esportes e vivências como dois indicadores amarelos de Gestão documental e vencimentos, com navegação direta para cada categoria do acervo privado. Removida a listagem duplicada do painel.

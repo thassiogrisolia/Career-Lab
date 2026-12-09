@@ -27,7 +27,15 @@ export function stageLine(e:CareerStage){return [e.role,periodLabel(e.start)+' a
 export function employmentLine(e:Employment){return [e.role+' — '+e.company,periodLabel(e.start)+' a '+(e.ongoing?'Atual':periodLabel(e.end)),e.description,...(e.progression||[]).map(stageLine)].filter(Boolean).join(' · ')}
 export function topicExcluded(s:State,title:string){const t=' '+norm(title)+' ';return (s.profile.excludedTopics||[]).some(x=>!!norm(x)&&t.includes(' '+norm(x)+' '))}
 
-export function languageLine(l:LanguageRecord){return [l.language+' — '+l.level,l.evidence,l.source].filter(Boolean).join(' · ')}
+// Explicit institution is preferred. For legacy imports, recognize institutional
+// names followed by campus/location, never arbitrary notes or source metadata.
+export function languageInstitution(l:LanguageRecord){
+ if(l.institution!==undefined)return l.institution.trim();
+ const first=(l.source||'').split(';')[0].trim();
+ if(/\b(?:curr[ií]culo|declara[cç][aã]o|autodeclarad[oa]|certificado|profici[eê]ncia|a confirmar)\b/i.test(first))return '';
+ return /^(?:[A-ZÁÉÍÓÚÇ]{2,12}(?:\s*[—–-]\s*|,\s*)|(?:Universidade|Instituto|Escola|Faculdade|Centro Universitário)\s+)/.test(first)?first:'';
+}
+export function languageLine(l:LanguageRecord){return [l.language+' — '+l.level,languageInstitution(l)].filter(Boolean).join(' · ')}
 export function sortedEmployment(s:State){return [...(s.profile.employment||[])].sort((a,b)=>Number(b.ongoing)-Number(a.ongoing)||b.start.localeCompare(a.start)||b.end.localeCompare(a.end))}
 export function trainingCandidates(s:State,t:HistoricalTraining){return s.courses.filter(c=>counted(c)&&norm(c.title)===norm(t.title)&&(!t.year||c.completedOn.slice(0,4)===t.year))}
 export function hasTrainingEvidence(s:State,id:string){const c=s.courses.find(x=>x.id===id&&counted(x));return !!c&&s.docs.some(d=>!!d.path&&(d.courseId===id||c.docIds.includes(d.id)))}
@@ -55,7 +63,7 @@ export function importTrajectory(s:State,raw:string):{state:State;added:number;u
   if(matches.length){item.id=matches[0].id;const before=matches[0];if(matches.length!==1||JSON.stringify(before)!==JSON.stringify(item)){e=e.filter(a=>!matches.includes(a));e.push(item);updated++;}}
   else{e.push(item);added++}
  }
- for(const v of arr(r,'languages')){const x=record(v);const item:LanguageRecord={id:crypto.randomUUID(),language:str(x,'language',100),level:str(x,'level',200),evidence:'Autodeclarado — sem certificado',source:str(x,'source',300)};validateLanguage(item);const i=l.findIndex(a=>norm(a.language)===norm(item.language));if(i<0){l.push(item);added++}else if(reconcile){item.id=l[i].id;if(JSON.stringify(l[i])!==JSON.stringify(item)){l[i]=item;updated++}}}
+ for(const v of arr(r,'languages')){const x=record(v);const item:LanguageRecord={id:crypto.randomUUID(),language:str(x,'language',100),level:str(x,'level',200),evidence:'Autodeclarado — sem certificado',source:str(x,'source',300),...(x.institution!==undefined?{institution:str(x,'institution',300)}:{})};validateLanguage(item);const i=l.findIndex(a=>norm(a.language)===norm(item.language));if(i<0){l.push(item);added++}else if(reconcile){item.id=l[i].id;if(item.institution===undefined&&l[i].institution!==undefined)item.institution=l[i].institution;if(JSON.stringify(l[i])!==JSON.stringify(item)){l[i]=item;updated++}}}
  for(const v of arr(r,'training')){const x=record(v);const item:HistoricalTraining={id:crypto.randomUUID(),title:str(x,'title',300),institution:str(x,'institution',200),year:str(x,'year',4),status:x.status==='Não concluído'?'Não concluído':x.status==='Sem comprovante'?'Sem comprovante':'A recuperar',notes:str(x,'notes')};validateHistorical(item,s);const i=h.findIndex(a=>norm(a.title)===norm(item.title)&&a.year===item.year);if(i<0){h.push(item);added++}else if(reconcile&&h[i].status==='A recuperar'){item.id=h[i].id;if(JSON.stringify(h[i])!==JSON.stringify(item)){h[i]=item;updated++}}}
  for(const v of arr(r,'skills')){if(typeof v!=='string'||v.length>300)throw Error('Competência inválida.');const t=v.trim();if(t&&!skills.some(a=>norm(a)===norm(t))){skills.push(t);added++}}
  return {state:{...s,profile:{...s.profile,employment:e,languageRecords:l,historicalTraining:h,historicalSkills:skills,excludedTopics}},added,updated};

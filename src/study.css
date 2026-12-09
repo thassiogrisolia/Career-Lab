@@ -18,13 +18,9 @@
 .career-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex:none}
 .career-actions button{min-width:80px;white-space:nowrap;text-align:center}
 .career-event-actions{margin-top:8px}
-.career-promotion{border:1px solid var(--green);border-left:4px solid var(--green);background:var(--active);border-radius:8px;padding:14px;margin:12px 0;break-inside:avoid}
-.promotion-heading{display:flex;align-items:center;gap:10px;color:var(--green);margin-bottom:10px}
-.promotion-heading strong{font-size:16px}.promotion-heading small{color:var(--muted);font-weight:600}
-.promotion-roles{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:15px}.promotion-roles strong{font-size:18px;color:var(--green)}.promotion-arrow{color:var(--green);font-weight:700}
-.career-promotion p{font-size:12px;margin:8px 0 0;color:var(--muted)}
-@media(max-width:600px){.career-record{grid-template-columns:minmax(0,1fr);gap:6px}.career-record .career-actions{justify-self:end}.career-actions button{min-width:72px}.promotion-roles{gap:6px}.promotion-roles strong{font-size:15px}}
-@media print{.career-promotion{background:#fff;border-color:#167b39;color:#172219}.career-promotion .promotion-heading,.career-promotion .promotion-roles strong,.career-promotion .promotion-arrow{color:#167b39}.career-promotion p{color:#333}.career-event-actions{display:none}}
+.career-promotion{display:flex;align-items:baseline;gap:7px;margin:7px 0;color:var(--green);font-weight:700;font-size:13px;line-height:1.45;break-inside:avoid}.career-promotion svg{flex:none;align-self:center}
+@media(max-width:600px){.career-record{grid-template-columns:minmax(0,1fr);gap:6px}.career-record .career-actions{justify-self:end}.career-actions button{min-width:72px}}
+@media print{.career-promotion{color:#167b39}.career-event-actions{display:none}}
 
 /* Recruiter-facing, single-column document distinct from the portfolio. */
 .exec-controls .field{max-width:500px}.exec-controls p{margin-bottom:6px}

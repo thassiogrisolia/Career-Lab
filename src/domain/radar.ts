@@ -1,7 +1,7 @@
 import type {RadarItem,State} from './types.ts';
 const tic=[['VLAN','Intelbras',30,'https://cursos.intelbras.com.br/','Certificado'],['Camada física de redes','Intelbras',60,'https://cursos.intelbras.com.br/','Certificado'],['Fundamentos MongoDB','MongoDB University',60,'https://learn.mongodb.com/','Badge'],['Indexação MongoDB','MongoDB University',60,'https://learn.mongodb.com/','Badge'],['Switches via CLI','Intelbras',180,'https://cursos.intelbras.com.br/','Certificado'],['Gerenciamento de rede','Intelbras',180,'https://cursos.intelbras.com.br/','Certificado'],['Documentação técnica','Linux Foundation',null,'https://training.linuxfoundation.org/','Badge a confirmar'],['Redes camada 2','Intelbras',240,'https://cursos.intelbras.com.br/','Certificado'],['IP e roteamento','Intelbras',240,'https://cursos.intelbras.com.br/','Certificado'],['Introdução à cibersegurança','Cisco',360,'https://www.netacad.com/','Badge']];
 const road=[['Portfólio de câmeras LPR','Intelbras',40,'https://cursos.intelbras.com.br/','Certificado'],['Configuração LPR','Intelbras',90,'https://cursos.intelbras.com.br/','Certificado'],['RFID','GS1 Brasil',null,'https://www.gs1br.org/cursos-gratuitos','A confirmar'],['Pedágio eletrônico e ITS','USDOT',null,'https://www.its.dot.gov/','A confirmar'],['Modbus TCP','Mitsubishi',240,'https://mitsubishielectric.eadplataforma.app/cursos','Certificado'],['Regulação econômica e tarifação','EV.G',1200,'https://www.escolavirtual.gov.br/','A confirmar'],['Concessões e PPP','EV.G',null,'https://www.escolavirtual.gov.br/','A confirmar'],['Faixa de domínio e acessos','DNIT / EV.G',null,'https://www.gov.br/dnit/','Pesquisar oferta gratuita'],['Segurança e sinalização viária','DNIT / EV.G',null,'https://www.escolavirtual.gov.br/','A confirmar'],['Licenciamento ambiental de transportes','EV.G',null,'https://www.escolavirtual.gov.br/','A confirmar']];
-const extraTic=[['Segurança da Informação para Todos','EV.G / Enap',null,'https://www.escolavirtual.gov.br/curso/1256','Certificado a confirmar'],['Fundamentos de Segurança da Informação na Transformação Digital','EV.G / Enap',null,'https://www.escolavirtual.gov.br/curso/916','Certificado a confirmar']];
+const extraTic=[['Segurança da Informação para Todos','EV.G / Enap',null,'https://www.escolavirtual.gov.br/curso/1256','Certificado a confirmar'],['Fundamentos de Segurança da Informação na Transformação Digital','EV.G / Enap',null,'https://www.escolavirtual.gov.br/curso/916','Certificado a confirmar'],['Programação de CLP Básico (GX Works3)','Mitsubishi Electric do Brasil',720,'https://mitsubishielectric.eadplataforma.app/curso/clp-basico','Certificado']];
 const extraRoad=[['Fundamentos da Regulação Econômica da Infraestrutura','EV.G',null,'https://www.escolavirtual.gov.br/curso/1497','Certificado a confirmar'],['Regulação de infraestrutura','EV.G',null,'https://www.escolavirtual.gov.br/curso/1420','Certificado a confirmar']];
 const random=[['Inteligência Emocional','EV.G / Enap',null,'https://www.escolavirtual.gov.br/curso/318','Certificado a confirmar'],['Comunicação não violenta','EV.G / Enap',null,'https://www.escolavirtual.gov.br/curso/463','Certificado a confirmar']];
 const academic=[['MBA Gestão Estratégica de TI','USP / FUNDACE',25200,'https://www.fundace.org.br/','Especialização'],['IA Aplicada','UFPR',21600,'https://iaa.ufpr.br/','Especialização'],['Mestrados públicos com baixa presencialidade','CAPES',null,'https://sucupira.capes.gov.br/','Mestrado']];
@@ -70,6 +70,13 @@ const verified:Record<string,Partial<RadarItem>>={
     "url": "https://www.escolavirtual.gov.br/curso/916",
     "credential": "Certificado a confirmar"
   },
+  "TIC-12": {
+    "minutes": 720,
+    "url": "https://mitsubishielectric.eadplataforma.app/curso/clp-basico",
+    "credential": "Certificado (validade de 2 anos; aproveitamento mínimo de 70%)",
+    "availability": "Gratuito confirmado",
+    "sourceCheckedOn": "2026-12-09"
+  },
   "Rodovias-0": {
     "minutes": 40,
     "url": "https://cursos.intelbras.com.br/portal/layout/927/intelbras/pg_interna_sistema.asp?CursoID=5823&include=catalogo%2Fcursos_view.asp",
@@ -117,7 +124,7 @@ const verified:Record<string,Partial<RadarItem>>={
 };
 const revision=2, checkedOn='2026-12-08';
 function seedCatalog():RadarItem[]{return [...make([...tic,...extraTic],'TIC'),...make([...road,...extraRoad],'Rodovias'),...make(random,'Aleatória'),...make(academic,'Acadêmico')]}
-export function catalog():RadarItem[]{return seedCatalog().map(x=>{if(x.track==='Acadêmico')return x;const v=verified[x.id];return {...x,...(v||{minutes:null,credential:'A confirmar'}),catalogRevision:revision,directUrl:!!v,durationVerified:!!v&&typeof v.minutes==='number',sourceCheckedOn:v?checkedOn:undefined,availability:v?.availability||'A confirmar',notes:v?'Página oficial localizada; confirme matrícula e requisitos.':'Referência temática: página específica e carga horária ainda não confirmadas.'}})}
+export function catalog():RadarItem[]{return seedCatalog().map(x=>{if(x.track==='Acadêmico')return x;const v=verified[x.id];return {...x,...(v||{minutes:null,credential:'A confirmar'}),catalogRevision:revision,directUrl:!!v,durationVerified:!!v&&typeof v.minutes==='number',sourceCheckedOn:v?(v.sourceCheckedOn||checkedOn):undefined,availability:v?.availability||'A confirmar',notes:v?'Página oficial localizada; confirme matrícula e requisitos.':'Referência temática: página específica e carga horária ainda não confirmadas.'}})}
 export function courseLinkLabel(x:RadarItem){return x.directUrl?'Abrir curso':'Consultar portal (curso a confirmar)'}
 export function catalogDuration(x:RadarItem){return x.durationVerified===false?null:x.minutes}
 

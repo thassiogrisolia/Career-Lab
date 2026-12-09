@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.6.2. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.6.3. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -53,3 +53,5 @@ V1.6.0: perfil completo preservado; currículo executivo em coluna única, compa
 V1.6.1: promoção em linha compacta com seta; idiomas exibem nível e instituição opcional. Metadados de evidência e origem continuam privados, disponíveis apenas na edição. Os formatos completo e executivo e as exportações compartilham o mesmo formatador de idiomas.
 
 V1.6.2: atualização complementar de experiências por identidade exata, preservando períodos e progressões; áreas profissionais e conferência de capacitações históricas. Correspondências automáticas exigem título, instituição e ano coincidentes e documento arquivado; nomes alternativos são apenas sugestões. Dados pessoais permanecem no cofre.
+
+V1.6.3: prioridade, prazo de acesso, progresso manual e link de continuidade no Radar. Agenda destaca urgências (até três dias restantes ou prioridade manual urgente); prazos vencidos permanecem no Radar, fora das sugestões. Datas e status pessoais são salvos somente no cofre. Catálogo inclui CLP Básico Mitsubishi, página específica e 12h oficiais.

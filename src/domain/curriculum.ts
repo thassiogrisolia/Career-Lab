@@ -1,4 +1,4 @@
-import type {State,Course} from './types.ts';
+import type {State,Course} from './types.ts';import {schoolEducationLines} from './school.ts';
 import {counted,duration,dateBr,stats,safeLink} from './courses.ts';
 export type CVMode='complete'|'executive';
 export type CVSection={title:string;lines:string[]};
@@ -18,7 +18,7 @@ export function cvModel(s:State,mode:CVMode){
  {title:'Experiência profissional',lines:lines(p.experience)},
  {title:'Resultados e realizações',lines:lines(p.achievements)},
  {title:'Projetos em destaque',lines:lines(p.projects)},
- {title:'Formação acadêmica',lines:lines(p.education)},
+ {title:'Formação acadêmica',lines:[...lines(p.education),...(mode==='complete'?schoolEducationLines(s):[])]},
  {title:'Competências',lines:lines(p.skills)},
  {title:'Idiomas',lines:lines(p.languages)},
  {title:'Publicações e pesquisas',lines:lines(p.publications)},

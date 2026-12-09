@@ -6,8 +6,8 @@ import {ACCESS_KEY,LegacyPasswordRequired,createAccessKey,verifyAccess} from './
 const MANIFEST='vault/manifest.json';
 const SYNC_STATUS='vault/queue-status.json';
 function validatePath(path:string,id:string){
- const m=path.match(/^vault\/documents\/(\d{4})\/([a-f0-9]{64})\.bin$/);
- if(!m||m[2]!==id)throw Error('Caminho de documento inválido');
+ const m=path.match(/^vault\/(?:documents\/\d{4}|school-documents)\/([a-f0-9]{64})\.bin$/);
+ if(!m||m[1]!==id)throw Error('Caminho de documento inválido');
 }
 export class Vault {
  private constructor(private store:GitHubStore,private key:CryptoKey,private salt:Uint8Array,private sha:string|undefined,public tokenOnly=false){}

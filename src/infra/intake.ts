@@ -18,6 +18,7 @@ export async function inspectCertificate(file:File,state:State):Promise<Intake>{
  return {id,name:file.name,mime,bytes,course,excerpt:s.textExcerpt,existingId:linked?.id||matchingCourse(state,s.title,s.completedOn,s.minutes)?.id||'',duplicate:!!existing?.path,qr:info.qr};
 }
 export async function commitCertificate(item:Intake,course:Course,existingId:string,state:State,vault:Vault){
+ if(state.schoolDocs?.some(d=>d.id===item.id))throw Error('Este arquivo já está em Acadêmico → Comprovantes escolares.');
  if(excludedHash(state,item.id))throw Error('Documento arquivado. Restaure-o pela Auditoria antes de importar novamente.');const known=state.docs.find(d=>d.id===item.id);
  if(known?.path)return {state,duplicate:true};
  const s=structuredClone(state);

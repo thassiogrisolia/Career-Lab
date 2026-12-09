@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.4.2. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.4.3. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -37,3 +37,6 @@ A criptografia é local (AES-256-GCM, PBKDF2-SHA256 600.000 iterações, salt al
 
 ## Estado
 A publicação e a integração real com dados privados precisam ser homologadas. Não há certificados nem dados cadastrais no código-fonte.
+
+## Comprovantes escolares
+Em Acadêmico → Formação acadêmica → Comprovantes escolares, selecione a etapa e envie o PDF frente e verso. O original é criptografado no caminho privado `vault/school-documents/<sha256>.bin`, separado dos cursos e do agente Windows. Não há contagem de horas nem pendência RH. Guarde os originais em uma pasta escolar separada; o envio pela interface não move arquivos locais.

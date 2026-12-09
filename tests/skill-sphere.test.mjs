@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildSkillSphere,projectNode} from '../src/domain/skillSphere.ts';
+test('only actual declared skills become nodes, duplicates removed',()=>{const g=buildSkillSphere(['Fibra óptica','fibra optica','Anel óptico','Suporte N1 e N2','Hardware e periféricos','Desconhecida']);assert.equal(g.nodes.length,5);assert.ok(g.edges.some(e=>e.type==='application'&&[e.a,e.b].includes('fibra optica')&&[e.a,e.b].includes('anel optico')));assert.ok(g.edges.every(e=>e.a!==e.b&&g.nodes.some(n=>n.id===e.a)&&g.nodes.some(n=>n.id===e.b)));assert.equal(new Set(g.edges.map(e=>[e.a,e.b].sort().join('|'))).size,g.edges.length)});
+test('sphere coordinates are finite, on the unit sphere, and rotate',()=>{const g=buildSkillSphere(['Fibra óptica','Anel óptico','Gestão financeira']);for(const n of g.nodes){assert.ok(Math.abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<1e-10);const a=projectNode(n,0,0),b=projectNode(n,.7,.2);assert.ok(Number.isFinite(a.px)&&Number.isFinite(b.py));assert.notDeepEqual([a.px,a.py],[b.px,b.py])}assert.deepEqual(buildSkillSphere([]).nodes,[])});

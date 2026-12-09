@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.8.0. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.8.1. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -61,3 +61,5 @@ V1.6.4: busca no Radar, título vermelho e prazo explícito para urgências; CLP
 V1.7.0: importação histórica assistida por pacote auditado (agent/import_archive.py), datas parciais, horas-aula separadas de horas de relógio, biblioteca de reconhecimentos e vivências. O importador é executado localmente com token já salvo, mostra plano antes de escrever, usa SHA-256 e mantém versões substituídas recuperáveis. Não publica documentos no repositório público.
 
 V1.8.0: mapa de competências por áreas, gráficos com todos os rótulos, grupo de normas regulamentadoras e prévia de adequações em Configurações. Aplicação no cofre somente após confirmação e Salvar. Para renomear NRs locais após gravar o cadastro, execute `py agent/rename_nr.py --root CAMINHO` e confirme o plano; arquivos são comparados por hash.
+
+V1.8.1: esfera SVG com projeção 3D, arraste, rotação opcional, seleção por teclado, filtros e relações temáticas explicadas; preserva o mapa de competências e utiliza somente os dados do perfil desbloqueado localmente.

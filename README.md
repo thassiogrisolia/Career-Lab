@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.4.4. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.5.0. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -42,3 +42,6 @@ A publicação e a integração real com dados privados precisam ser homologadas
 Em Acadêmico → Formação acadêmica → Comprovantes escolares, selecione a etapa e envie o PDF frente e verso. O original é criptografado no caminho privado `vault/school-documents/<sha256>.bin`, separado dos cursos e do agente Windows. Não há contagem de horas nem pendência RH. Guarde os originais em uma pasta escolar separada; o envio pela interface não move arquivos locais.
 
 O agente 1.4.4 oferece sincronismo acadêmico explícito no menu Acadêmico. PDFs escolares são importados sem RH ou horas. Cópias frente e verso de eventos já arquivados são associadas somente quando título e ano correspondem de forma única; versões com bytes diferentes ficam em `ano/Cópias locais`, sem novos registros. Arquivos ambíguos e conflitos permanecem intactos.
+
+## Trajetória privada
+Perfil → Trajetória e histórico permite importar JSON schema 1 com employment, languages, training e skills, sem dados pessoais no shell público. Experiências têm datas parciais e fonte; idiomas distinguem autodeclaração e comprovação. Capacitações históricas ficam fora dos totais até o cadastro normal do curso; o vínculo exige original arquivado e não cria cursos. Salve pelo cabeçalho para cifrar no cofre.

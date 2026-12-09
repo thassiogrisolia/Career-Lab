@@ -1,4 +1,4 @@
-import type {State,Course} from './types.ts';import {schoolEducationLines} from './school.ts';
+import type {State,Course} from './types.ts';import {sortedEmployment,employmentLine,languageLine} from './trajectory.ts';import {schoolEducationLines} from './school.ts';
 import {counted,duration,dateBr,stats,safeLink} from './courses.ts';
 export type CVMode='complete'|'executive';
 export type CVSection={title:string;lines:string[]};
@@ -15,12 +15,12 @@ export function cvModel(s:State,mode:CVMode){
  const links=[['LinkedIn',p.linkedin],['Portfólio',p.portfolio],['Lattes',p.lattes]].map(([label,url])=>({label:label!,url:safeLink(url||'')})).filter(x=>x.url);
  const sections:CVSection[]=[
  {title:'Sobre',lines:lines(p.about)},
- {title:'Experiência profissional',lines:lines(p.experience)},
+ {title:'Experiência profissional',lines:p.employment?.length?sortedEmployment(s).map(employmentLine):lines(p.experience)},
  {title:'Resultados e realizações',lines:lines(p.achievements)},
  {title:'Projetos em destaque',lines:lines(p.projects)},
  {title:'Formação acadêmica',lines:[...lines(p.education),...(mode==='complete'?schoolEducationLines(s):[])]},
- {title:'Competências',lines:lines(p.skills)},
- {title:'Idiomas',lines:lines(p.languages)},
+ {title:'Competências',lines:[...new Set([...lines(p.skills),...(p.historicalSkills||[]).filter(x=>x.trim())])]},
+ {title:'Idiomas',lines:p.languageRecords?.length?p.languageRecords.map(languageLine):lines(p.languages)},
  {title:'Publicações e pesquisas',lines:lines(p.publications)},
  {title:'Voluntariado e atividades complementares',lines:lines(p.volunteering)},
  {title:'Recomendações profissionais',lines:lines(p.recommendations)}
@@ -31,11 +31,11 @@ export function courseLine(c:Course){return [c.title,c.institution,duration(c.mi
 export function curriculumChecks(s:State){const p=s.profile;return [
  {label:'Título profissional',done:!!p.title.trim()},
  {label:'Resumo profissional',done:!!p.about.trim()},
- {label:'Experiências e períodos',done:!!p.experience?.trim()},
+ {label:'Experiências e períodos',done:!!p.experience?.trim()||!!p.employment?.length},
  {label:'Resultados comprováveis',done:!!p.achievements?.trim()},
  {label:'Formação acadêmica',done:!!p.education.trim()},
  {label:'Projetos e portfólio',done:!!p.projects.trim()},
- {label:'Competências declaradas',done:!!p.skills?.trim()},
+ {label:'Competências declaradas',done:!!p.skills?.trim()||!!p.historicalSkills?.some(x=>x.trim())},
  {label:'Certificações em destaque',done:!!p.featuredCourseIds?.some(id=>s.courses.some(c=>c.id===id&&counted(c)))}
  ];}
 export function totalsAudit(s:State){

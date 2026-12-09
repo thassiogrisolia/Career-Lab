@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.6.1. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.6.2. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -51,3 +51,5 @@ V1.5.1: progressão de cargos por vínculo, cargo oficial opcional e preferênci
 V1.6.0: perfil completo preservado; currículo executivo em coluna única, compacto, sem foto, com foco geral ou por área. Seleção local por palavras-chave dos registros existentes, preservando promoções e vínculos atuais; até cinco experiências detalhadas e oito capacitações. Word e impressão usam o mesmo modelo executivo. Não há garantia de compatibilidade com todos os ATS nem de número fixo de páginas.
 
 V1.6.1: promoção em linha compacta com seta; idiomas exibem nível e instituição opcional. Metadados de evidência e origem continuam privados, disponíveis apenas na edição. Os formatos completo e executivo e as exportações compartilham o mesmo formatador de idiomas.
+
+V1.6.2: atualização complementar de experiências por identidade exata, preservando períodos e progressões; áreas profissionais e conferência de capacitações históricas. Correspondências automáticas exigem título, instituição e ano coincidentes e documento arquivado; nomes alternativos são apenas sugestões. Dados pessoais permanecem no cofre.

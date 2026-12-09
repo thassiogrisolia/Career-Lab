@@ -48,6 +48,7 @@ export function executiveModel(s:State,target:CVTarget='general'){
  add('Formação acadêmica',plain(split(p.education).slice(0,4).map(x=>shorten(x,180))));
  const skills=chooseText([...split(p.skills),...(p.historicalSkills||[])],target,12,90);
  add('Competências',plain(skills.length?[skills.join(' · ')]:[]));
+ const areas=chooseText(p.professionalAreas||[],target,5,120);add('Áreas de atuação',plain(areas.length?[areas.join(' · ')]:[]));
  add('Capacitações selecionadas',plain(selectedCourses.map(courseLine)));
  const languages=p.languageRecords?.length?p.languageRecords.map(languageLine):split(p.languages);
  add('Idiomas',plain(languages));

@@ -37,7 +37,16 @@ export function languageInstitution(l:LanguageRecord){
 }
 export function languageLine(l:LanguageRecord){return [l.language+' — '+l.level,languageInstitution(l)].filter(Boolean).join(' · ')}
 export function sortedEmployment(s:State){return [...(s.profile.employment||[])].sort((a,b)=>Number(b.ongoing)-Number(a.ongoing)||b.start.localeCompare(a.start)||b.end.localeCompare(a.end))}
-export function trainingCandidates(s:State,t:HistoricalTraining){return s.courses.filter(c=>counted(c)&&norm(c.title)===norm(t.title)&&(!t.year||c.completedOn.slice(0,4)===t.year))}
+const trainingName=(s:string)=>norm(s).replace(/^(?:curso|treinamento|minicurso|workshop) (?:de )?/,'');
+export function trainingCandidates(s:State,t:HistoricalTraining){
+ const names=[t.title,...(t.aliases||[])].map(trainingName).filter(Boolean);
+ return s.courses.filter(c=>counted(c)&&names.includes(trainingName(c.title))&&(!t.year||c.completedOn.slice(0,4)===t.year));
+}
+export function confirmedTrainingCandidate(s:State,t:HistoricalTraining){
+ if(!t.year||!t.institution)return undefined;
+ const matches=trainingCandidates(s,t).filter(c=>trainingName(c.title)===trainingName(t.title)&&norm(c.institution)===norm(t.institution));
+ return matches.length===1&&hasTrainingEvidence(s,matches[0].id)?matches[0]:undefined;
+}
 export function hasTrainingEvidence(s:State,id:string){const c=s.courses.find(x=>x.id===id&&counted(x));return !!c&&s.docs.some(d=>!!d.path&&(d.courseId===id||c.docIds.includes(d.id)))}
 export function historyStage(s:State,t:HistoricalTraining){return t.status==='Vinculado'&&!hasTrainingEvidence(s,t.courseId||'')?'A recuperar':t.status}
 export function validateEmployment(e:Employment){if(!e.company.trim()||!e.role.trim()||!period(e.start)||!period(e.end)||(e.ongoing&&e.end)||(!e.ongoing&&e.start&&e.end&&e.end.slice(0,Math.min(e.start.length,e.end.length))<e.start.slice(0,Math.min(e.start.length,e.end.length))))throw Error('Confira empresa, cargo e período (AAAA, AAAA-MM ou AAAA-MM-DD).');for(const stage of e.progression||[]){if(!stage.role.trim()||!period(stage.start)||!period(stage.end)||(stage.start&&stage.end&&stage.end.slice(0,Math.min(stage.start.length,stage.end.length))<stage.start.slice(0,Math.min(stage.start.length,stage.end.length))))throw Error('Confira o cargo e as datas da progressão.');}}
@@ -49,8 +58,12 @@ function arr(r:Record<string,unknown>,k:string){const v=r[k];if(v===undefined)re
 export function importTrajectory(s:State,raw:string):{state:State;added:number;updated:number}{
  if(raw.length>200000)throw Error('Importação muito grande.');
  const r=record(JSON.parse(raw));if(r.schema!==1)throw Error('Formato de trajetória desconhecido.');
- let e=[...(s.profile.employment||[])];const l=[...(s.profile.languageRecords||[])],h=[...(s.profile.historicalTraining||[])],skills=[...(s.profile.historicalSkills||[])],excludedTopics=[...(s.profile.excludedTopics||[])];let added=0,updated=0;
+ let e=[...(s.profile.employment||[])];const l=[...(s.profile.languageRecords||[])],h=[...(s.profile.historicalTraining||[])],skills=[...(s.profile.historicalSkills||[])],excludedTopics=[...(s.profile.excludedTopics||[])],professionalAreas=[...(s.profile.professionalAreas||[])];let added=0,updated=0;
  const reconcile=r.reconcile===true;
+ for(const v of arr(r,'areas')){if(typeof v!=='string'||!norm(v)||v.length>200)throw Error('Área profissional inválida.');if(!professionalAreas.some(a=>norm(a)===norm(v))){professionalAreas.push(v.trim());added++}}
+ // Supplement an existing employment without replacing dates, official role, progression or user edits.
+ for(const v of arr(r,'employmentUpdates')){const x=record(v),company=str(x,'company',200),role=str(x,'role',200),start=str(x,'start',10),description=str(x,'description'),source=str(x,'source',600);const matches=e.filter(a=>norm(a.company)===norm(company)&&norm(a.role)===norm(role)&&a.start===start);if(matches.length!==1)throw Error('Vínculo não identificado de forma única: '+company+'. Confira o cadastro antes de importar.');if(!description)throw Error('Descrição de atualização vazia.');const old=matches[0],placeholder=str(x,'replaceDescription');const nextDescription=old.description.includes(description)?old.description:!old.description||old.description===placeholder?description:old.description+'\n'+description;const nextSource=!source||old.source.includes(source)?old.source:[old.source,source].filter(Boolean).join('; ');if(nextDescription!==old.description||nextSource!==old.source){e=e.map(a=>a.id===old.id?{...a,description:nextDescription,source:nextSource}:a);updated++}}
+
  for(const v of arr(r,'excludedTopics')){if(typeof v!=='string'||!norm(v)||v.length>100)throw Error('Tema inválido.');if(!excludedTopics.some(a=>norm(a)===norm(v))){excludedTopics.push(v.trim());added++}}
 
  for(const v of arr(r,'employment')){
@@ -64,7 +77,16 @@ export function importTrajectory(s:State,raw:string):{state:State;added:number;u
   else{e.push(item);added++}
  }
  for(const v of arr(r,'languages')){const x=record(v);const item:LanguageRecord={id:crypto.randomUUID(),language:str(x,'language',100),level:str(x,'level',200),evidence:'Autodeclarado — sem certificado',source:str(x,'source',300),...(x.institution!==undefined?{institution:str(x,'institution',300)}:{})};validateLanguage(item);const i=l.findIndex(a=>norm(a.language)===norm(item.language));if(i<0){l.push(item);added++}else if(reconcile){item.id=l[i].id;if(item.institution===undefined&&l[i].institution!==undefined)item.institution=l[i].institution;if(JSON.stringify(l[i])!==JSON.stringify(item)){l[i]=item;updated++}}}
- for(const v of arr(r,'training')){const x=record(v);const item:HistoricalTraining={id:crypto.randomUUID(),title:str(x,'title',300),institution:str(x,'institution',200),year:str(x,'year',4),status:x.status==='Não concluído'?'Não concluído':x.status==='Sem comprovante'?'Sem comprovante':'A recuperar',notes:str(x,'notes')};validateHistorical(item,s);const i=h.findIndex(a=>norm(a.title)===norm(item.title)&&a.year===item.year);if(i<0){h.push(item);added++}else if(reconcile&&h[i].status==='A recuperar'){item.id=h[i].id;if(JSON.stringify(h[i])!==JSON.stringify(item)){h[i]=item;updated++}}}
+ for(const v of arr(r,'training')){
+ const x=record(v),aliases=arr(x,'aliases').map(a=>{if(typeof a!=='string'||a.length>300)throw Error('Nome alternativo inválido.');return a.trim()}).filter(Boolean);
+ const item:HistoricalTraining={id:crypto.randomUUID(),title:str(x,'title',300),institution:str(x,'institution',200),year:str(x,'year',4),status:x.status==='Não concluído'?'Não concluído':x.status==='Sem comprovante'?'Sem comprovante':'A recuperar',notes:str(x,'notes'),...(aliases.length?{aliases}:{})};
+ const i=h.findIndex(a=>norm(a.title)===norm(item.title)&&a.year===item.year);
+ if(i>=0&&(!reconcile||h[i].status!=='A recuperar'))continue;
+ if(i>=0){item.id=h[i].id;if(!item.aliases&&h[i].aliases)item.aliases=h[i].aliases;}
+ if(item.status==='A recuperar'&&x.matchArchived===true){const c=confirmedTrainingCandidate(s,item);if(c){item.status='Vinculado';item.courseId=c.id}}
+ validateHistorical(item,s);
+ if(i<0){h.push(item);added++}else if(JSON.stringify(h[i])!==JSON.stringify(item)){h[i]=item;updated++}
+ }
  for(const v of arr(r,'skills')){if(typeof v!=='string'||v.length>300)throw Error('Competência inválida.');const t=v.trim();if(t&&!skills.some(a=>norm(a)===norm(t))){skills.push(t);added++}}
- return {state:{...s,profile:{...s.profile,employment:e,languageRecords:l,historicalTraining:h,historicalSkills:skills,excludedTopics}},added,updated};
+ return {state:{...s,profile:{...s.profile,employment:e,languageRecords:l,historicalTraining:h,historicalSkills:skills,excludedTopics,professionalAreas}},added,updated};
 }

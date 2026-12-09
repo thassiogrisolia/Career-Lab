@@ -15,6 +15,7 @@ export function cvModel(s:State,mode:CVMode){
  const links=[['LinkedIn',p.linkedin],['Portfólio',p.portfolio],['Lattes',p.lattes]].map(([label,url])=>({label:label!,url:safeLink(url||'')})).filter(x=>x.url);
  const sections:CVSection[]=[
  {title:'Sobre',lines:lines(p.about)},
+ {title:'Áreas de atuação profissional',lines:(p.professionalAreas||[]).map(x=>x.trim()).filter(Boolean)},
  {title:'Experiência profissional',lines:p.employment?.length?sortedEmployment(s).map(employmentLine):lines(p.experience)},
  {title:'Resultados e realizações',lines:lines(p.achievements)},
  {title:'Projetos em destaque',lines:lines(p.projects)},

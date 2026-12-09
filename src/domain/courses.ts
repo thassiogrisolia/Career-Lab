@@ -1,5 +1,5 @@
 import type {Course,State} from './types.ts';
-export const categories=['TIC e dados','Infraestrutura rodoviária','Segurança e operação','Gestão e liderança','Desenvolvimento humano','Ética e compliance','Responsabilidade social','Meio ambiente','Processos corporativos','Educação financeira','A classificar'];
+export const categories=['TIC e dados','Infraestrutura rodoviária','Segurança e operação','Normas Regulamentadoras (NRs)','Formação acadêmica e científica','Atendimento e serviços','Gestão e liderança','Desenvolvimento humano','Ética e compliance','Responsabilidade social','Meio ambiente','Processos corporativos','Educação financeira','A classificar'];
 export const statuses=['Interesse','Inscrito','Em andamento','Concluído','Pendente de revisão'] as const;
 export function duration(n:number){const m=Math.max(0,Math.round(n||0));return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'min'}
 export function dateBr(s:string){return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.split('-').reverse().join('/'):/^\d{4}-(0[1-9]|1[0-2])$/.test(s)?s.split('-').reverse().join('/'):/^\d{4}$/.test(s)?s:'—'}

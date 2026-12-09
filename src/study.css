@@ -31,3 +31,5 @@
 @media print{.cv-executive{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none;font-size:10.5pt;line-height:1.3}.cv-executive h1{font-size:19pt}.cv-executive h2{font-size:11pt;break-after:avoid;color:#167b39}.cv-executive h3{font-size:10.5pt;break-after:avoid}.cv-executive .exec-period{font-size:9pt}.cv-executive .exec-promotion{color:#167b39}.exec-section{margin-top:9pt}.exec-entry{margin-bottom:5pt;break-inside:avoid}.layout main{padding:0}}
 
 .study-urgent{color:#fca5a5!important;font-weight:700}.study-high{color:#fbbf24!important;font-weight:600}.study-expired{color:var(--muted);font-weight:600}.light .study-urgent{color:#b91c1c!important}.light .study-high{color:#92400e!important}.urgent-study-row{border-left:3px solid #dc2626;padding-left:10px;gap:10px;flex-wrap:wrap}.urgent-study-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
+
+.study-urgent-title{color:#f87171!important;font-weight:750}.light .study-urgent-title{color:#b91c1c!important}

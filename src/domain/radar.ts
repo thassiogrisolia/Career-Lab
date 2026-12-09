@@ -71,6 +71,8 @@ const verified:Record<string,Partial<RadarItem>>={
     "credential": "Certificado a confirmar"
   },
   "TIC-12": {
+    "catalogRevision": 3,
+    "priority": "Alta",
     "minutes": 720,
     "url": "https://mitsubishielectric.eadplataforma.app/curso/clp-basico",
     "credential": "Certificado (validade de 2 anos; aproveitamento mínimo de 70%)",
@@ -124,7 +126,7 @@ const verified:Record<string,Partial<RadarItem>>={
 };
 const revision=2, checkedOn='2026-12-08';
 function seedCatalog():RadarItem[]{return [...make([...tic,...extraTic],'TIC'),...make([...road,...extraRoad],'Rodovias'),...make(random,'Aleatória'),...make(academic,'Acadêmico')]}
-export function catalog():RadarItem[]{return seedCatalog().map(x=>{if(x.track==='Acadêmico')return x;const v=verified[x.id];return {...x,...(v||{minutes:null,credential:'A confirmar'}),catalogRevision:revision,directUrl:!!v,durationVerified:!!v&&typeof v.minutes==='number',sourceCheckedOn:v?(v.sourceCheckedOn||checkedOn):undefined,availability:v?.availability||'A confirmar',notes:v?'Página oficial localizada; confirme matrícula e requisitos.':'Referência temática: página específica e carga horária ainda não confirmadas.'}})}
+export function catalog():RadarItem[]{return seedCatalog().map(x=>{if(x.track==='Acadêmico')return x;const v=verified[x.id];return {...x,...(v||{minutes:null,credential:'A confirmar'}),catalogRevision:v?.catalogRevision||revision,directUrl:!!v,durationVerified:!!v&&typeof v.minutes==='number',sourceCheckedOn:v?(v.sourceCheckedOn||checkedOn):undefined,availability:v?.availability||'A confirmar',notes:v?'Página oficial localizada; confirme matrícula e requisitos.':'Referência temática: página específica e carga horária ainda não confirmadas.'}})}
 export function courseLinkLabel(x:RadarItem){return x.directUrl?'Abrir curso':'Consultar portal (curso a confirmar)'}
 export function catalogDuration(x:RadarItem){return x.durationVerified===false?null:x.minutes}
 
@@ -132,7 +134,7 @@ export function withCatalog(s:State):State{
  const latest=catalog(),byId=new Map(latest.map(x=>[x.id,x])),old=new Map(seedCatalog().map(x=>[x.id,x]));
  const radar=s.radar.map(x=>{const n=byId.get(x.id),o=old.get(x.id);if(!n||!o||!n.catalogRevision||(x.catalogRevision||0)>=n.catalogRevision||x.track!==n.track||x.institution!==o.institution&&x.institution!==n.institution||x.title!==o.title&&x.title!==n.title)return x;
  // Only refresh managed seed metadata; keep completion, notes and identifiers.
- return {...x,title:n.title,institution:n.institution,minutes:n.minutes,url:n.url,credential:n.credential,catalogRevision:n.catalogRevision,directUrl:n.directUrl,durationVerified:n.durationVerified,sourceCheckedOn:n.sourceCheckedOn,availability:n.availability,notes:x.notes===o.notes||!x.notes?n.notes:x.notes};});
+ return {...x,title:n.title,institution:n.institution,minutes:n.minutes,url:n.url,credential:n.credential,catalogRevision:n.catalogRevision,priority:x.priority??n.priority,directUrl:n.directUrl,durationVerified:n.durationVerified,sourceCheckedOn:n.sourceCheckedOn,availability:n.availability,notes:x.notes===o.notes||!x.notes?n.notes:x.notes};});
  const known=new Set(radar.map(x=>x.id)),titles=new Set(radar.map(x=>x.title.toLocaleLowerCase('pt-BR')));
  return {...s,radar:[...radar,...latest.filter(x=>!known.has(x.id)&&!titles.has(x.title.toLocaleLowerCase('pt-BR')))]}
 }

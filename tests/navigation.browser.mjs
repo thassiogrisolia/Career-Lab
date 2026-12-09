@@ -18,7 +18,7 @@ try {
    if(u.pathname==='/repos/thassiogrisolia/Career-Lab-Data')return route.fulfill({status:200,headers,body:JSON.stringify({private:true,full_name:'thassiogrisolia/Career-Lab-Data',archived:false})});
    return route.fulfill({status:404,headers,body:'{}'});
   });
-  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.6.3',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
+  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.6.4',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.locator('nav.cl-nav').waitFor();return {page,errors};
  }
@@ -55,6 +55,13 @@ try {
  await page.locator('.exec-objective').getByText('TI e infraestrutura',{exact:false}).waitFor();
  await page.getByRole('button',{name:'Perfil completo',exact:true}).click();
  await page.locator('.cv-professional').waitFor();
+ await select('Radar').click();
+ await page.getByLabel('Buscar curso no Radar').fill('GX Works3');
+ await page.getByText('Programação de CLP Básico (GX Works3)',{exact:true}).waitFor();
+ page.once('dialog',d=>d.accept());
+ await page.evaluate(()=>{location.hash='study?id=TIC-12&priority=Urgente&progress=3&status=Em%20andamento'});
+ await page.locator('.study-urgent-title').getByText('Programação de CLP Básico (GX Works3)',{exact:true}).waitFor();
+ await page.getByText('Progresso: 3%',{exact:true}).waitFor();
  await select('Acadêmico').click();
  await page.getByRole('heading',{name:'Comprovantes escolares',exact:false}).waitFor();
  await page.getByRole('heading',{name:'Ensino Fundamental',exact:true}).waitFor();

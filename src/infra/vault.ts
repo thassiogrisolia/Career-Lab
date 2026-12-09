@@ -4,7 +4,7 @@ import {GitHubStore} from './github.ts';
 import {enc,dec,random,keyFor,seal,open,sealManifest,openManifest,unb64,hash} from './crypto.ts';
 import {ACCESS_KEY,LegacyPasswordRequired,createAccessKey,verifyAccess} from './accessKey.ts';
 const MANIFEST='vault/manifest.json';
-const SYNC_STATUS='vault/sync-status.json';
+const SYNC_STATUS='vault/queue-status.json';
 function validatePath(path:string,id:string){
  const m=path.match(/^vault\/documents\/(\d{4})\/([a-f0-9]{64})\.bin$/);
  if(!m||m[2]!==id)throw Error('Caminho de documento inválido');
@@ -81,17 +81,17 @@ export class Vault {
   if(await hash(bytes)!==id)throw Error('Integridade do documento divergente');
   return bytes;
  }
- async requestSync(){
-  const path='vault/sync-request.json';
+ async requestSync(mode:'detect'|'approve'='detect',ids:string[]=[]){
+  const path='vault/queue-request.json';
   const prev=await this.store.read(path);
-  return this.store.put(path,enc.encode(JSON.stringify({requestedAt:new Date().toISOString()})),prev?.sha);
+  return this.store.put(path,enc.encode(JSON.stringify({protocol:2,mode,ids,manifestSha:this.sha,requestedAt:new Date().toISOString()})),prev?.sha);
  }
  async waitForSync(requestSha:string,progress:(message:string)=>void){
   for(let i=0;i<18;i++){
    const raw=await this.store.read(SYNC_STATUS);
    if(raw){
     const status=JSON.parse(dec.decode(raw.bytes));
-    if(status.requestSha===requestSha)return status as {requestSha:string;failures:number;completedAt:string};
+    if(status.protocol===2&&status.requestSha===requestSha)return status as {requestSha:string;failures:number;completedAt:string};
    }
    progress('Aguardando agente Windows… '+(i*5)+'s');
    await new Promise(r=>setTimeout(r,5000));

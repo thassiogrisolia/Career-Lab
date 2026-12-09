@@ -6,8 +6,8 @@ export const tracks=['TIC','Rodovias','Aleatória'] as const;
 export const trackLabel:Record<Track,string>={TIC:'Trilha TIC',Rodovias:'Trilha Concessões Rodoviárias',Aleatória:'Trilha Aleatória',Acadêmico:'Trilha Acadêmica'};
 export const RH_FILTER='Pendente de envio ao RH', DOC_FILTER='Pendente de arquivamento';
 export function hasDocument(s:State,c:Course){return s.docs.some(d=>!!d.path&&(d.courseId===c.id||c.docIds.includes(d.id)))}
-export function rhPending(c:Course){return counted(c)&&c.rhStatus==='Pendente'}
-export function docPending(s:State,c:Course){return counted(c)&&!!c.rhStatus&&!hasDocument(s,c)}
+export function rhPending(c:Course){return c.rhStatus==='Pendente'&&(c.status==='Concluído'||c.status==='Pendente de revisão')}
+export function docPending(s:State,c:Course){return !!c.rhStatus&&(c.status==='Concluído'||c.status==='Pendente de revisão')&&!hasDocument(s,c)}
 export function guardRh(s:State){if(s.courses.some(rhPending))throw Error('Há certificados aguardando envio ao RH. Registre o envio ou indique que não se aplica antes de solicitar a importação em lote.')}
 export function completeStudy(s:State,input:Pick<Course,'title'|'institution'|'completedOn'|'minutes'|'track'>,radar?:RadarItem):State{
  const c:Course={...blankCourse(),...input,title:input.title.trim(),institution:input.institution.trim(),category:input.track==='TIC'?'TIC e dados':input.track==='Rodovias'?'Infraestrutura rodoviária':'A classificar',status:'Concluído',rhStatus:'Pendente',rhSentOn:'',studyTracked:true,radarId:radar?.id};

@@ -4,12 +4,16 @@ import requests
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
 import windows_credentials as credentials
+import unicodedata
+from local_library import safe_move, safe_child, valid_date
 from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance, sync_preview, filename_year, TAUGHT, document_kind
 REPO="thassiogrisolia/Career-Lab-Data"
 MANIFEST="vault/manifest.json"
 ACCESS_KEY="vault/access-key.json"
 REQUEST="vault/sync-request.json"
 STATUS="vault/sync-status.json"
+QUEUE_REQUEST="vault/queue-request.json"
+QUEUE_STATUS="vault/queue-status.json"
 EXTS={".pdf",".png",".jpg",".jpeg",".webp"}
 def b64(x): return base64.b64encode(x).decode("ascii")
 def un64(x): return base64.b64decode(x)
@@ -33,7 +37,7 @@ class Store:
             raise ValueError("Career-Lab-Data precisa existir, ser privado e não estar arquivado")
     @staticmethod
     def guard(path):
-        if not re.fullmatch(r"vault/(?:manifest\.json|access-key\.json|sync-request\.json|sync-status\.json|documents/\d{4}/[a-f0-9]{64}\.bin)",path):
+        if not re.fullmatch(r"vault/(?:manifest\.json|access-key\.json|sync-request\.json|sync-status\.json|queue-request\.json|queue-status\.json|documents/\d{4}/[a-f0-9]{64}\.bin)",path):
             raise ValueError("Caminho fora do cofre autorizado")
     def read(self,path):
         self.guard(path)
@@ -192,6 +196,159 @@ def poll_request(store,last,run):
         print(log_time(),"Falha ao registrar retorno; nova solicitação necessária:",type(e).__name__,str(e),flush=True)
     return current
 
+
+def clean_title(name):
+    text=re.sub(r"\.[a-z]{2,5}$","",name,flags=re.I)
+    text=re.sub(r"\d{4}[-.]\d{2}[-.]\d{2}","",text)
+    text=re.sub(r"\([^)]*\d+\s*(?:h|min)[^)]*\)","",text,flags=re.I)
+    text=re.sub(r"^certificado\s*[-:]?\s*","",text,flags=re.I)
+    text="".join(c for c in unicodedata.normalize("NFD",text.lower()) if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+"," ",text).strip()
+
+def display_title(p):
+    text=re.sub(r"\d{4}[-.]\d{2}[-.]\d{2}","",p.stem)
+    text=re.sub(r"\([^)]*\d+\s*(?:h|min)[^)]*\)","",text,flags=re.I)
+    return text.strip(" -_") or p.stem
+
+def stable_bytes(p):
+    a=p.stat()
+    if not 0<a.st_size<=10*1024*1024 or time.time()-a.st_mtime<15:return None
+    data=p.read_bytes();b=p.stat()
+    if (a.st_size,a.st_mtime_ns)!=(b.st_size,b.st_mtime_ns) or len(data)!=a.st_size:return None
+    return data
+
+def save_state(store,sha,salt,key,s):
+    s["updatedAt"]=now()
+    b=seal(key,json.dumps(s,ensure_ascii=False,separators=(",",":")).encode(),MANIFEST)
+    return store.put(MANIFEST,json.dumps(dict(version=1,salt=b64(salt),iv=b64(b[:12]),data=b64(b[12:]))).encode(),sha)
+
+def find_course(s,p,date,minutes):
+    if not valid_date(date) or not minutes:return None
+    title=clean_title(p.name);radar={r["id"]:r for r in s.get("radar",[])}
+    matches=[c for c in s["courses"] if c.get("kind")=="Individual" and c.get("status")=="Concluído" and c.get("completedOn")==date and c.get("minutes")==minutes and title in (clean_title(c.get("title","")),clean_title(radar.get(c.get("radarId"),{}).get("title","")))]
+    return matches[0] if len(matches)==1 else None
+
+def suggested_destination(root,p,c,d):
+    if c.get("kind")=="Ministrado":return root/TAUGHT/p.name
+    date=c.get("completedOn","")
+    year=date[:4] if valid_date(date) else d.get("year","")
+    if not is_year(year):return None
+    return root/year/p.name
+
+def detect_queue(root,store,password):
+    sha,salt,key,s=load_manifest(store,password)
+    docs={d["id"]:d for d in s["docs"]}
+    courses={c["id"]:c for c in s["courses"]}
+    excluded={d["id"] for d in s.get("excludedDocs",[])}
+    rows=[];seen=set();errors=0;changed=False
+    for p in files(root):
+        try:
+            data=stable_bytes(p)
+            if data is None:continue
+            h=hashlib.sha256(data).hexdigest()
+            if h in excluded or h in seen:continue
+            seen.add(h);d=docs.get(h)
+            if not d:
+                date=suggested_date(p.name);minutes=suggested_minutes(p.name)
+                kind="Ministrado" if p.parent==root/TAUGHT else "Individual"
+                c=find_course(s,p,date,minutes) if kind=="Individual" else None
+                if not c:
+                    title=display_title(p)
+                    radar=[r for r in s.get("radar",[]) if clean_title(r.get("title",""))==clean_title(title) and r.get("track")!="Acadêmico"]
+                    r=radar[0] if len(radar)==1 else {}
+                    # Filename/radar evidence is not a verified completion. User confirms the course.
+                    c=dict(id=str(uuid.uuid4()),title=title,institution=r.get("institution",""),category="TIC e dados" if r.get("track")=="TIC" else "Infraestrutura rodoviária" if r.get("track")=="Rodovias" else "A classificar",completedOn=date,minutes=minutes,expiresOn="",renewalId="",kind=kind,status="Pendente de revisão",verification="Pendente",notes="Detectado localmente; confirme os dados e a conclusão.",investment=0,validationUrl="",docIds=[],rhStatus="Pendente",studyTracked=kind=="Individual")
+                    if r:c.update(radarId=r["id"],track=r["track"])
+                    s["courses"].append(c);courses[c["id"]]=c
+                if not c.get("rhStatus"):c["rhStatus"]="Pendente"
+                year=date[:4] or filename_year(p.name) or (p.parent.name if is_year(p.parent.name) else "0000")
+                d=dict(id=h,name=p.name,year=year,mime=mimetypes.guess_type(p.name)[0] or "application/octet-stream",size=len(data),path="",courseId=c["id"],verification="Pendente",validationUrl="",method="SHA-256 local; somente metadados",checkedOn="",signature="Não avaliada",notes="Original ainda não enviado")
+                s["docs"].append(d);docs[h]=d
+                if h not in c["docIds"]:c["docIds"].append(h)
+                changed=True
+            c=courses.get(d.get("courseId"),{})
+            target=suggested_destination(root,p,c,d)
+            if d.get("path") and target==p:continue
+            rows.append(dict(id=h,source=p.relative_to(root).as_posix(),destination=target.relative_to(root).as_posix() if target else "",conflict=bool(target and target!=p and target.exists())))
+        except Exception as e:errors+=1;print("Falha na detecção:",p.name,type(e).__name__,str(e))
+    # Replace the queue with currently observed hashes; preserve old rows on partial failure.
+    if errors:
+        rows += [r for r in s.get("localQueue",[]) if r["id"] not in {x["id"] for x in rows}]
+    if changed or s.get("localQueue",[])!=rows:
+        s["localQueue"]=rows;save_state(store,sha,salt,key,s)
+    print("Pendências locais:",len(rows),"| Falhas:",errors)
+    return errors
+
+def approve_queue(root,store,password,request):
+    sha,salt,key,s=load_manifest(store,password)
+    if request.get("manifestSha")!=sha:raise ValueError("Cadastro mudou; atualize os dados e autorize novamente")
+    ids=request.get("ids")
+    if not isinstance(ids,list) or not ids or len(ids)!=len(set(ids)) or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in ids):raise ValueError("Seleção inválida")
+    queue={r["id"]:r for r in s.get("localQueue",[])}
+    docs={d["id"]:d for d in s["docs"]};courses={c["id"]:c for c in s["courses"]}
+    excluded={d["id"] for d in s.get("excludedDocs",[])}
+    # Preflight every selected item before any remote upload or local move.
+    work=[]
+    for h in ids:
+        if h not in queue or h not in docs or h in excluded:raise ValueError("Documento não está na fila ativa")
+        r=queue[h];d=docs[h];c=courses.get(d.get("courseId"),{})
+        if c.get("status")!="Concluído" or (c.get("rhStatus") not in ("Enviado","Não se aplica") and not (d.get("path") and not c.get("rhStatus"))):raise ValueError("Confirme conclusão e entrega ao RH antes de autorizar")
+        p=root/r["source"]
+        if p not in set(files(root)) or not safe_child(p):raise ValueError("Origem ausente ou não autorizada")
+        data=stable_bytes(p)
+        if data is None or hashlib.sha256(data).hexdigest()!=h:raise ValueError("Arquivo alterado; solicite nova detecção")
+        target=suggested_destination(root,p,c,d)
+        if target is None or target.relative_to(root).as_posix()!=r.get("destination") or (target!=p and target.exists()):raise ValueError("Destino alterado ou ocupado; solicite nova detecção")
+        year=c.get("completedOn","")[:4] or d.get("year","")
+        if not is_year(year):raise ValueError("Ano não confirmado")
+        path=d.get("path") or "vault/documents/"+year+"/"+h+".bin"
+        if not re.fullmatch(r"vault/documents/\d{4}/"+h+r"\.bin",path):raise ValueError("Caminho remoto inválido")
+        work.append((h,p,target,path,data,d,year))
+    for h,p,target,path,data,d,year in work:
+        old=store.read(path)
+        if not old:
+            store.put(path,seal(key,data,path));old=store.read(path)
+        if not old or hashlib.sha256(open_seal(key,old[1],path)).hexdigest()!=h:raise ValueError("Original remoto não confirmado")
+        d.update(path=path,year=year,size=len(data))
+    sha=save_state(store,sha,salt,key,s)
+    # Committed encrypted originals exist before moving. Each move rechecks the exact hash.
+    errors=0;finished=set()
+    for h,p,target,path,data,d,year in work:
+        try:
+            if store.read(MANIFEST)[0]!=sha:raise ValueError("Cadastro mudou durante a organização")
+            if target!=p:
+                report=apply_plan(root,[dict(action="mover",source=str(p),target=str(target),sha256=h,reason="Autorização individual no Career Lab")])
+                if report[0]["result"]!="movido":raise ValueError("Movimento não concluído; original preservado")
+            finished.add(h)
+        except Exception as e:errors+=1;print("Organização pendente:",p.name,type(e).__name__,str(e))
+    if finished:
+        s["localQueue"]=[r for r in s.get("localQueue",[]) if r["id"] not in finished]
+        save_state(store,sha,salt,key,s)
+    return errors
+
+def queue_command(root,store,password,request,download):
+    if request.get("protocol")!=2:raise ValueError("Protocolo incompatível")
+    if request.get("mode")=="detect":
+        failures=detect_queue(root,store,password)
+        if download:failures+=receive(root,store,password)
+        return failures
+    if request.get("mode")=="approve":return approve_queue(root,store,password,request)
+    raise ValueError("Operação desconhecida")
+
+def poll_queue_request(store,last,run):
+    request=store.read(QUEUE_REQUEST)
+    if not request or request[0]==last:return last
+    current=request[0]
+    try:failures=run(json.loads(request[1]))
+    except Exception as e:failures=1;print(log_time(),"Falha:",type(e).__name__,str(e),flush=True)
+    try:
+        previous=store.read(QUEUE_STATUS)
+        store.put(QUEUE_STATUS,json.dumps(dict(protocol=2,requestSha=current,failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
+    except Exception as e:print(log_time(),"Falha no retorno:",type(e).__name__,str(e),flush=True)
+    print(log_time(),"Solicitação concluída | Falhas:",failures,flush=True)
+    return current
+
+
 def main():
     p=argparse.ArgumentParser(description="Career Lab: biblioteca privada local")
     p.add_argument("--root",type=pathlib.Path)
@@ -270,14 +427,14 @@ def main():
         raise SystemExit(1 if cycle(a.root,store,password,a.download,False) else 0)
     # On startup, only restore the acknowledged request marker; no initial sync.
     last=None
-    previous=store.read(STATUS)
+    previous=store.read(QUEUE_STATUS)
     if previous:
         try:last=json.loads(previous[1]).get("requestSha")
         except (ValueError,TypeError):pass
-    print(log_time(),"Agente ativo: sincronismo somente por solicitação do Career Lab.",flush=True)
+    print(log_time(),"Agente ativo: protocolo 2; detecção e organização somente sob demanda.",flush=True)
     while True:
         try:
-            last=poll_request(store,last,lambda:cycle(a.root,store,password,a.download,True))
+            last=poll_queue_request(store,last,lambda request:queue_command(a.root,store,password,request,a.download))
         except Exception as e:print(log_time(),"Consulta de solicitação indisponível:",type(e).__name__,str(e),flush=True)
         time.sleep(60)
 if __name__=="__main__":

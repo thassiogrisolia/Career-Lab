@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.5.2. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.6.0. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -47,3 +47,5 @@ O agente 1.4.4 oferece sincronismo acadêmico explícito no menu Acadêmico. PDF
 Perfil → Trajetória e histórico permite importar JSON schema 1 com employment, languages, training e skills, sem dados pessoais no shell público. Experiências têm datas parciais e fonte; idiomas distinguem autodeclaração e comprovação. Capacitações históricas ficam fora dos totais até o cadastro normal do curso; o vínculo exige original arquivado e não cria cursos. Salve pelo cabeçalho para cifrar no cofre.
 
 V1.5.1: progressão de cargos por vínculo, cargo oficial opcional e preferências de temas excluídos das sugestões. Importação privada com reconcile=true permite consolidar correspondências explícitas por company/role/start em replaces; demais registros são preservados. Confira e salve no cofre.
+
+V1.6.0: perfil completo preservado; currículo executivo em coluna única, compacto, sem foto, com foco geral ou por área. Seleção local por palavras-chave dos registros existentes, preservando promoções e vínculos atuais; até cinco experiências detalhadas e oito capacitações. Word e impressão usam o mesmo modelo executivo. Não há garantia de compatibilidade com todos os ATS nem de número fixo de páginas.

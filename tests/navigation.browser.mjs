@@ -18,7 +18,7 @@ try {
    if(u.pathname==='/repos/thassiogrisolia/Career-Lab-Data')return route.fulfill({status:200,headers,body:JSON.stringify({private:true,full_name:'thassiogrisolia/Career-Lab-Data',archived:false})});
    return route.fulfill({status:404,headers,body:'{}'});
   });
-  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.5.2',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
+  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.6.0',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.locator('nav.cl-nav').waitFor();return {page,errors};
  }
@@ -44,6 +44,14 @@ try {
  assert.equal(positions.length,2);assert(Math.abs(positions[0]-positions[1])<1);
  await select('Currículo').click();
  await page.getByText('Promoção profissional',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Currículo executivo',exact:true}).click();
+ await page.locator('.cv-executive').waitFor();
+ assert.equal(await page.locator('.cv-professional').count(),0);
+ assert.equal(await page.locator('.cv-executive .exec-promotion').count(),1);
+ await page.getByLabel('Área do currículo').selectOption('it');
+ await page.locator('.exec-objective').getByText('TI e infraestrutura',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'Perfil completo',exact:true}).click();
+ await page.locator('.cv-professional').waitFor();
  await select('Acadêmico').click();
  await page.getByRole('heading',{name:'Comprovantes escolares',exact:false}).waitFor();
  await page.getByRole('heading',{name:'Ensino Fundamental',exact:true}).waitFor();

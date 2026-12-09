@@ -18,7 +18,7 @@ try {
    if(u.pathname==='/repos/thassiogrisolia/Career-Lab-Data')return route.fulfill({status:200,headers,body:JSON.stringify({private:true,full_name:'thassiogrisolia/Career-Lab-Data',archived:false})});
    return route.fulfill({status:404,headers,body:'{}'});
   });
-  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.5.1',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
+  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.5.2',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.locator('nav.cl-nav').waitFor();return {page,errors};
  }
@@ -36,6 +36,14 @@ try {
  assert.equal(await page.locator('nav [aria-current=page]').count(),1);
  assert.equal(await page.locator('nav [aria-current=page]').getAttribute('data-menu'),'Perfil');
  assert.equal(await page.locator('.nav-indicator').count(),1);
+ await page.getByRole('button',{name:'Trajetória e histórico',exact:true}).click();
+ await page.getByRole('textbox',{name:'JSON de trajetória'}).fill(JSON.stringify({schema:1,employment:[{company:'Empresa de teste',role:'Técnico',start:'2010',end:'2015',progression:[{role:'Técnico Júnior',start:'2010',end:'2013'},{role:'Técnico Pleno',start:'2013',end:'2015'}]}],languages:[{language:'Idioma A',level:'Nativo',source:'A'},{language:'Idioma B',level:'Intermediário',source:'Descrição de teste mais longa para validar alinhamento'}]}));
+ await page.getByRole('button',{name:'Importar histórico privado',exact:true}).click();
+ await page.getByText('Promoção profissional',{exact:true}).waitFor();
+ const positions=await page.locator('.career-record .career-actions button:first-child').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().left));
+ assert.equal(positions.length,2);assert(Math.abs(positions[0]-positions[1])<1);
+ await select('Currículo').click();
+ await page.getByText('Promoção profissional',{exact:true}).waitFor();
  await select('Acadêmico').click();
  await page.getByRole('heading',{name:'Comprovantes escolares',exact:false}).waitFor();
  await page.getByRole('heading',{name:'Ensino Fundamental',exact:true}).waitFor();

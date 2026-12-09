@@ -6,6 +6,23 @@ export const languageEvidence=['Autodeclarado — sem certificado','Comprovado']
 const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const period=(s:string)=>!s||(/^\d{4}$/.test(s)&&Number(s)>=1900&&Number(s)<=new Date().getFullYear())||(/^\d{4}-(0[1-9]|1[0-2])$/.test(s)&&Number(s.slice(0,4))>=1900&&Number(s.slice(0,4))<=new Date().getFullYear())||validDate(s);
 export function periodLabel(s:string){if(!s)return 'A confirmar';const [y,m,d]=s.split('-');return d?d+'/'+m+'/'+y:m?m+'/'+y:y}
+const seniority=(role:string)=>{const t=norm(role).split(' ');return t.includes('junior')?1:t.includes('pleno')?2:t.includes('senior')?3:0};
+export function careerPromotions(e:Employment):{from:string;to:string;date:string}[]{
+ const stages=[...(e.progression||[])].filter(x=>x.start&&x.role).sort((a,b)=>a.start.localeCompare(b.start));
+ const result:{from:string;to:string;date:string}[]=[];
+ for(let i=1;i<stages.length;i++){const a=stages[i-1],b=stages[i];if(a.start<b.start&&seniority(a.role)>0&&seniority(b.role)>seniority(a.role))result.push({from:a.role,to:b.role,date:b.start});}
+ // Older consolidated entries may contain an explicitly stated transition but no structured stages.
+ // No inference from job tenure, employer change, or a single seniority level.
+ if(!result.length&&!stages.length){
+  const match=e.role.match(/\b(j[uú]nior|pleno)\s*(?:a|para|→|->)\s*(pleno|s[eê]nior)\b/i);
+  if(match&&seniority(match[1])<seniority(match[2])){
+   const year=e.description.match(/(?:progress[aã]o de cargo|promo[cç][aã]o)\s+em\s+((?:19|20)\d{2})\b/i)?.[1]||'';
+   result.push({from:match[1],to:match[2],date:year});
+  }
+ }
+ return result;
+}
+export function promotionLine(p:ReturnType<typeof careerPromotions>[number]){return 'Promoção profissional'+(p.date?' · '+periodLabel(p.date):'')+': '+p.from+' → '+p.to}
 export function stageLine(e:CareerStage){return [e.role,periodLabel(e.start)+' a '+periodLabel(e.end),e.description].filter(Boolean).join(' · ')}
 export function employmentLine(e:Employment){return [e.role+' — '+e.company,periodLabel(e.start)+' a '+(e.ongoing?'Atual':periodLabel(e.end)),e.description,...(e.progression||[]).map(stageLine)].filter(Boolean).join(' · ')}
 export function topicExcluded(s:State,title:string){const t=' '+norm(title)+' ';return (s.profile.excludedTopics||[]).some(x=>!!norm(x)&&t.includes(' '+norm(x)+' '))}

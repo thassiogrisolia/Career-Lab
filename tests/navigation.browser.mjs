@@ -1,6 +1,8 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+const expectedVersion='v'+JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 import JSZip from 'jszip';
 const url='http://127.0.0.1:4173/';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
@@ -18,7 +20,7 @@ try {
    if(u.pathname==='/repos/thassiogrisolia/Career-Lab-Data')return route.fulfill({status:200,headers,body:JSON.stringify({private:true,full_name:'thassiogrisolia/Career-Lab-Data',archived:false})});
    return route.fulfill({status:404,headers,body:'{}'});
   });
-  await page.goto(url);await page.locator('.brand .app-version').getByText('v1.7.0',{exact:true}).waitFor();await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
+  await page.goto(url);await page.locator('.brand .app-version').waitFor();assert.equal(await page.locator('.brand .app-version').textContent(),expectedVersion,'published build version must match package.json');await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.locator('nav.cl-nav').waitFor();return {page,errors};
  }
@@ -37,7 +39,7 @@ try {
  assert.equal(await page.locator('nav [aria-current=page]').getAttribute('data-menu'),'Perfil');
  assert.equal(await page.locator('.nav-indicator').count(),1);
  await page.getByRole('button',{name:'Trajetória e histórico',exact:true}).click();
- await page.getByRole('textbox',{name:'JSON de trajetória'}).fill(JSON.stringify({schema:1,employment:[{company:'Empresa de teste',role:'Técnico',start:'2010',end:'2015',progression:[{role:'Técnico Júnior',start:'2010',end:'2013'},{role:'Técnico Pleno',start:'2013',end:'2015'}]}],languages:[{language:'Idioma A',level:'Nativo',source:'A'},{language:'Idioma B',level:'Intermediário',source:'Currículo de 2024; proficiência não informada',institution:'Instituto de Teste'}]}));
+ await page.getByRole('textbox',{name:'JSON de trajetória'}).fill(JSON.stringify({schema:1,skills:['Fibra óptica','Anel óptico','Suporte N1 e N2','Hardware e periféricos'],employment:[{company:'Empresa de teste',role:'Técnico',start:'2010',end:'2015',progression:[{role:'Técnico Júnior',start:'2010',end:'2013'},{role:'Técnico Pleno',start:'2013',end:'2015'}]}],languages:[{language:'Idioma A',level:'Nativo',source:'A'},{language:'Idioma B',level:'Intermediário',source:'Currículo de 2024; proficiência não informada',institution:'Instituto de Teste'}]}));
  await page.getByRole('button',{name:'Importar histórico privado',exact:true}).click();
  await page.getByText('Promoção profissional',{exact:true}).waitFor();
  const positions=await page.locator('.career-record .career-actions button:first-child').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().left));
@@ -55,6 +57,18 @@ try {
  await page.locator('.exec-objective').getByText('TI e infraestrutura',{exact:false}).waitFor();
  await page.getByRole('button',{name:'Perfil completo',exact:true}).click();
  await page.locator('.cv-professional').waitFor();
+ const sphere=page.getByRole('region',{name:'Esfera de inter-relações das competências'});
+ await sphere.waitFor();
+ await sphere.getByLabel('Selecionar competência',{exact:true}).selectOption('fibra optica');
+ await sphere.getByRole('heading',{name:'Fibra óptica',exact:true}).waitFor();
+ await sphere.getByRole('button',{name:/Anel óptico/}).waitFor();
+ const node=sphere.locator('[data-skill="fibra optica"]');
+ const before=await node.getAttribute('transform');
+ await sphere.locator('svg').focus();
+ await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(old=>document.querySelector('[data-skill="fibra optica"]')?.getAttribute('transform')!==old,before);
+ await sphere.getByRole('button',{name:'Restaurar visualização',exact:true}).click();
+ assert.equal(await sphere.getByLabel('Selecionar competência',{exact:true}).inputValue(),'');
  await select('Radar').click();
  await page.getByLabel('Buscar curso no Radar').fill('GX Works3');
  await page.getByText('Programação de CLP Básico (GX Works3)',{exact:true}).waitFor();

@@ -81,7 +81,7 @@ export class Vault {
   if(await hash(bytes)!==id)throw Error('Integridade do documento divergente');
   return bytes;
  }
- async requestSync(mode:'detect'|'approve'='detect',ids:string[]=[]){
+ async requestSync(mode:'detect'|'approve'|'academic'='detect',ids:string[]=[]){
   const path='vault/queue-request.json';
   const prev=await this.store.read(path);
   return this.store.put(path,enc.encode(JSON.stringify({protocol:2,mode,ids,manifestSha:this.sha,requestedAt:new Date().toISOString()})),prev?.sha);

@@ -37,7 +37,7 @@ class Store:
             raise ValueError("Career-Lab-Data precisa existir, ser privado e não estar arquivado")
     @staticmethod
     def guard(path):
-        if not re.fullmatch(r"vault/(?:manifest\.json|access-key\.json|sync-request\.json|sync-status\.json|queue-request\.json|queue-status\.json|documents/\d{4}/[a-f0-9]{64}\.bin)",path):
+        if not re.fullmatch(r"vault/(?:manifest\.json|access-key\.json|sync-request\.json|sync-status\.json|queue-request\.json|queue-status\.json|documents/\d{4}/[a-f0-9]{64}\.bin|school-documents/[a-f0-9]{64}\.bin)",path):
             raise ValueError("Caminho fora do cofre autorizado")
     def read(self,path):
         self.guard(path)
@@ -326,6 +326,129 @@ def approve_queue(root,store,password,request):
         save_state(store,sha,salt,key,s)
     return errors
 
+
+def academic_name(name,first_name=""):
+    text=clean_title(name)
+    text=re.sub(r"\b(?:19|20)\d{2}\b"," ",text)
+    text=re.sub(r"\bfrente e verso\b"," ",text)
+    text=" ".join(text.split())
+    prefix=clean_title(first_name)
+    if prefix and text.startswith(prefix+" "):text=text[len(prefix)+1:]
+    return text
+
+def school_folder(root):
+    folder=root/"Formação acadêmica"/"Comprovantes escolares"
+    if not all(safe_child(p) and p.is_dir() for p in (folder.parent,folder)):raise ValueError("Pasta escolar ausente ou insegura")
+    return folder
+
+def school_level(name):
+    t=clean_title(name)
+    found=[level for level in ("Ensino Fundamental","Ensino Médio") if re.search(r"\b"+clean_title(level)+r"\b",t)]
+    return found[0] if len(found)==1 else None
+
+def verify_archived(store,key,d):
+    h=d.get("id","");path=d.get("path","")
+    if not re.fullmatch(r"[a-f0-9]{64}",h) or not re.fullmatch(r"vault/(?:documents/\d{4}|school-documents)/"+h+r"\.bin",path):raise ValueError("Arquivo arquivado inválido")
+    raw=store.read(path)
+    if not raw or hashlib.sha256(open_seal(key,raw[1],path)).hexdigest()!=h:raise ValueError("Original remoto não confirmado")
+
+def event_match(s,p):
+    # Only explicitly named front/back copies, with a unique year and exact normalized event name.
+    if p.suffix.lower()!=".pdf" or not re.search(r"\bfrente e verso\b",clean_title(p.name)):return None
+    year=filename_year(p.name)
+    if not year:
+        found=set(re.findall(r"\b(?:19|20)\d{2}\b",clean_title(p.name)))
+        if len(found)!=1:return None
+        year=found.pop()
+    first=(s.get("profile",{}).get("name","").split() or [""])[0]
+    title=academic_name(p.name,first)
+    if not title:return None
+    hits=[]
+    for c in s["courses"]:
+        if c.get("status")!="Concluído" or c.get("kind")!="Individual" or c.get("rhStatus")=="Pendente" or not valid_date(c.get("completedOn","")) or c["completedOn"][:4]!=year:continue
+        docs=[d for d in s["docs"] if d.get("courseId")==c["id"] and d.get("path")]
+        if docs and title in [academic_name(c.get("title",""),first)]+[academic_name(d.get("name",""),first) for d in docs]:
+            hits.append((year,c,docs))
+    return hits[0] if len(hits)==1 else None
+
+def safe_copy_move(root,p,year,h,alternate):
+    if p.parent!=root or not safe_child(p) or digest(p)!=h:raise ValueError("Origem alterada")
+    folder=root/year
+    if not is_year(year) or not safe_child(folder) or (folder.exists() and not folder.is_dir()):raise ValueError("Pasta anual insegura")
+    folder.mkdir(exist_ok=True)
+    if alternate:
+        folder=folder/"Cópias locais"
+        if not safe_child(folder) or (folder.exists() and not folder.is_dir()):raise ValueError("Pasta de cópias insegura")
+        folder.mkdir(exist_ok=True)
+    target=folder/p.name
+    if target.exists():raise FileExistsError("Destino já existe; cópia na raiz preservada")
+    os.link(p,target)
+    if not os.path.samefile(p,target) or digest(target)!=h:raise ValueError("Conferência do destino falhou; origem preservada")
+    p.unlink()
+    return target
+
+def academic_sync(root,store,password,request):
+    sha,salt,key,s=load_manifest(store,password)
+    if request.get("manifestSha")!=sha:raise ValueError("Cadastro mudou; atualize os dados e solicite novamente")
+    folder=school_folder(root)
+    known={d["id"]:d for d in s.get("schoolDocs",[])}
+    other={d["id"] for d in s["docs"]+s.get("excludedDocs",[])}
+    new=[];moves=[];errors=0
+    # Preflight the local school files and existing archived event links.
+    for p in sorted(folder.iterdir()):
+        if not safe_child(p) or not p.is_file() or p.suffix.lower()!=".pdf":continue
+        try:
+            level=school_level(p.name)
+            if not level:raise ValueError("Etapa escolar não identificada no nome; use o envio manual")
+            data=stable_bytes(p)
+            if data is None or not data.startswith(b"%PDF-") or b"%%EOF" not in data[-2048:]:raise ValueError("PDF inválido ou ainda em gravação")
+            h=hashlib.sha256(data).hexdigest()
+            if h in other:raise ValueError("Documento já vinculado a curso; revisão necessária")
+            if h in known:
+                verify_archived(store,key,known[h]);continue
+            path="vault/school-documents/"+h+".bin"
+            year=filename_year(p.name)
+            if not year:
+                years=set(re.findall(r"\b(?:19|20)\d{2}\b",clean_title(p.name)))
+                year=years.pop() if len(years)==1 else ""
+            d=dict(id=h,name=p.name,level=level,institution="",completedOn="",notes=("Ano indicado no nome: "+year+". " if year else "")+"Comprovante importado da pasta escolar por solicitação; dados a conferir.",path=path,size=len(data),mime="application/pdf",addedAt=now())
+            new.append((p,data,d));known[h]=d
+        except Exception as e:errors+=1;print("Comprovante pendente:",p.name,str(e))
+    for p in sorted(root.iterdir()):
+        if not safe_child(p) or not p.is_file() or p.suffix.lower()!=".pdf" or not re.search(r"\bfrente e verso\b",clean_title(p.name)):continue
+        try:
+            match=event_match(s,p)
+            if not match:raise ValueError("Nenhum evento já arquivado identificado de forma única; arquivo preservado")
+            year,c,docs=match
+            data=stable_bytes(p)
+            if data is None or not data.startswith(b"%PDF-"):raise ValueError("PDF inválido ou ainda em gravação")
+            h=hashlib.sha256(data).hexdigest()
+            exact=next((d for d in docs if d["id"]==h),None)
+            if exact:verify_archived(store,key,exact)
+            else:
+                # Different bytes are a local alternate copy, not a new qualification or verified duplicate.
+                for d in docs:verify_archived(store,key,d)
+            existing_local=any(digest(f)==h for f in files(root) if f!=p and f.parent==root/year)
+            moves.append((p,year,h,not exact or existing_local))
+        except Exception as e:errors+=1;print("Evento pendente:",p.name,str(e))
+    if new:
+        for p,data,d in new:
+            if digest(p)!=d["id"]:raise ValueError("Comprovante alterado após conferência")
+            raw=store.read(d["path"])
+            if not raw:store.put(d["path"],seal(key,data,d["path"]))
+            verify_archived(store,key,d)
+        s["schoolDocs"]=[*s.get("schoolDocs",[]),*(d for _,_,d in new)]
+        sha=save_state(store,sha,salt,key,s)
+    for p,year,h,alternate in moves:
+        try:
+            if store.read(MANIFEST)[0]!=sha:raise ValueError("Cadastro mudou; organização interrompida")
+            target=safe_copy_move(root,p,year,h,alternate)
+            print("Cópia organizada:",target)
+        except Exception as e:errors+=1;print("Evento pendente:",p.name,str(e))
+    print("Comprovantes escolares novos:",len(new),"| Eventos identificados:",len(moves),"| Falhas:",errors,flush=True)
+    return errors
+
+
 def queue_command(root,store,password,request,download):
     if request.get("protocol")!=2:raise ValueError("Protocolo incompatível")
     if request.get("mode")=="detect":
@@ -333,6 +456,7 @@ def queue_command(root,store,password,request,download):
         if download:failures+=receive(root,store,password)
         return failures
     if request.get("mode")=="approve":return approve_queue(root,store,password,request)
+    if request.get("mode")=="academic":return academic_sync(root,store,password,request)
     raise ValueError("Operação desconhecida")
 
 def poll_queue_request(store,last,run):
@@ -431,7 +555,7 @@ def main():
     if previous:
         try:last=json.loads(previous[1]).get("requestSha")
         except (ValueError,TypeError):pass
-    print(log_time(),"Agente ativo: protocolo 2; detecção e organização somente sob demanda.",flush=True)
+    print(log_time(),"Agente ativo: protocolo 2; módulo acadêmico 1.4.4; somente sob demanda.",flush=True)
     while True:
         try:
             last=poll_queue_request(store,last,lambda request:queue_command(a.root,store,password,request,a.download))

@@ -1,5 +1,5 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.4.3. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.4.4. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -40,3 +40,5 @@ A publicação e a integração real com dados privados precisam ser homologadas
 
 ## Comprovantes escolares
 Em Acadêmico → Formação acadêmica → Comprovantes escolares, selecione a etapa e envie o PDF frente e verso. O original é criptografado no caminho privado `vault/school-documents/<sha256>.bin`, separado dos cursos e do agente Windows. Não há contagem de horas nem pendência RH. Guarde os originais em uma pasta escolar separada; o envio pela interface não move arquivos locais.
+
+O agente 1.4.4 oferece sincronismo acadêmico explícito no menu Acadêmico. PDFs escolares são importados sem RH ou horas. Cópias frente e verso de eventos já arquivados são associadas somente quando título e ano correspondem de forma única; versões com bytes diferentes ficam em `ano/Cópias locais`, sem novos registros. Arquivos ambíguos e conflitos permanecem intactos.

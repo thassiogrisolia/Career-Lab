@@ -63,3 +63,5 @@ V1.7.0: importação histórica assistida por pacote auditado (agent/import_arch
 V1.8.0: mapa de competências por áreas, gráficos com todos os rótulos, grupo de normas regulamentadoras e prévia de adequações em Configurações. Aplicação no cofre somente após confirmação e Salvar. Para renomear NRs locais após gravar o cadastro, execute `py agent/rename_nr.py --root CAMINHO` e confirme o plano; arquivos são comparados por hash.
 
 V1.8.1: esfera SVG com projeção 3D, arraste, rotação opcional, seleção por teclado, filtros e relações temáticas explicadas; preserva o mapa de competências e utiliza somente os dados do perfil desbloqueado localmente.
+
+V1.8.2: painel de reconhecimentos e vivências com abertura direta dos PDFs; regularização privada com leitura local dos PDFs e gravação em uma única ação. Arquivos digitalizados sem texto são tratados por metadados auditados, e classificações incertas permanecem para conferência.

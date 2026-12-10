@@ -76,3 +76,6 @@ V1.8.5: identificação de autoria no rodapé da tela de acesso e de todas as te
 V1.8.6: treinamentos técnicos concluídos sem certificação emitida, com modalidade, período, contratante, instrutor e competências abordadas; currículo e mapa de competências utilizam os registros autodeclarados sem somar horas, documentos ou pendências de RH.
 
 V1.8.7: treinamentos sem certificação emitida também aparecem em Cursos e qualificações, com filtros por ano, categoria, situação e pesquisa; ficha informativa, sem alterar os totais ou duplicar registros do histórico.
+
+## Compartilhamento temporário (preparação)
+Veja [configuração e validação do compartilhamento](docs/profile-share.md). Não ativado sem projeto separado e regras verificadas.

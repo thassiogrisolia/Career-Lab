@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.8.6. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.8.7. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -74,3 +74,5 @@ V1.8.4: visualizador responsivo de todos os comprovantes, ajuste à tela e à la
 V1.8.5: identificação de autoria no rodapé da tela de acesso e de todas as telas do aplicativo, em Configurações → Sobre o Career Lab, na documentação e nos metadados. Exportações curriculares e certificados originais não recebem marca de autoria.
 
 V1.8.6: treinamentos técnicos concluídos sem certificação emitida, com modalidade, período, contratante, instrutor e competências abordadas; currículo e mapa de competências utilizam os registros autodeclarados sem somar horas, documentos ou pendências de RH.
+
+V1.8.7: treinamentos sem certificação emitida também aparecem em Cursos e qualificações, com filtros por ano, categoria, situação e pesquisa; ficha informativa, sem alterar os totais ou duplicar registros do histórico.

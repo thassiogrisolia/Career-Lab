@@ -1,6 +1,7 @@
 {
   "name": "Career Lab",
   "short_name": "Career Lab",
+  "description": "Plataforma de desenvolvimento profissional e acadêmico. Desenvolvido por Thassio Grisólia.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

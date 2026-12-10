@@ -1,5 +1,6 @@
 # Career Lab
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.8.1. Código público e dados privados separados.
+**Desenvolvido por Thassio Grisólia.**
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.8.5. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -69,3 +70,5 @@ V1.8.2: painel de reconhecimentos e vivências com abertura direta dos PDFs; reg
 V1.8.3: honrarias e moções e esportes e vivências como dois indicadores amarelos de Gestão documental e vencimentos, com navegação direta para cada categoria do acervo privado. Removida a listagem duplicada do painel.
 
 V1.8.4: visualizador responsivo de todos os comprovantes, ajuste à tela e à largura, leitura da orientação do texto por página, rotação manual e persistência opcional no manifesto cifrado. PDFs sem texto utilizam a rotação declarada e podem ser corrigidos manualmente; originais, assinaturas e hashes não são alterados.
+
+V1.8.5: identificação de autoria no rodapé da tela de acesso e de todas as telas do aplicativo, em Configurações → Sobre o Career Lab, na documentação e nos metadados. Exportações curriculares e certificados originais não recebem marca de autoria.

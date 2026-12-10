@@ -20,9 +20,9 @@ try {
    if(u.pathname==='/repos/thassiogrisolia/Career-Lab-Data')return route.fulfill({status:200,headers,body:JSON.stringify({private:true,full_name:'thassiogrisolia/Career-Lab-Data',archived:false})});
    return route.fulfill({status:404,headers,body:'{}'});
   });
-  await page.goto(url);await page.locator('.brand .app-version').waitFor();assert.equal(await page.locator('.brand .app-version').textContent(),expectedVersion,'published build version must match package.json');await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
+  await page.goto(url);await page.locator('.brand .app-version').waitFor();assert.equal((await page.locator('.development-credit').textContent()).trim(),'Desenvolvido por Thassio Grisólia');assert.equal(await page.locator('.brand .app-version').textContent(),expectedVersion,'published build version must match package.json');await page.locator('[name=career-github-token]').fill('mock-token');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('[name=career-vault-password]').fill('mock-password-1234');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
-  await page.locator('nav.cl-nav').waitFor();return {page,errors};
+  await page.locator('nav.cl-nav').waitFor();assert.equal((await page.locator('.development-credit').textContent()).trim(),'Desenvolvido por Thassio Grisólia');return {page,errors};
  }
  const {page,errors}=await open({width:1366,height:750},'no-preference');
  const select=(name)=>page.locator('nav [data-menu="'+name+'"]');

@@ -2,3 +2,6 @@
 .remember-choice{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.remember-choice input{accent-color:var(--green)}
 
 .kpi-link{text-align:left;cursor:pointer;color:inherit;font:inherit}.kpi-link:hover,.kpi-link:focus-visible{border-color:var(--green)}.review-item{border-top:1px solid var(--line);padding:12px 0}.review-item .field{margin-top:10px}.review-item small{display:block}
+
+/* Discreet project authorship, shared by the authenticated interface and login. */
+.development-credit{padding:12px 16px 16px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.015em;border-top:1px solid var(--border);margin:0 auto;max-width:1600px}.development-credit strong{font-weight:600;color:var(--text)}.app:has(.login){display:flex;flex-direction:column}.app:has(.login)>.login{flex:1}.app:has(.login)>.development-credit{width:100%}@media print{.development-credit{display:none!important}}

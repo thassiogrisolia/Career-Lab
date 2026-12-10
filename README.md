@@ -67,3 +67,5 @@ V1.8.1: esfera SVG com projeção 3D, arraste, rotação opcional, seleção por
 V1.8.2: painel de reconhecimentos e vivências com abertura direta dos PDFs; regularização privada com leitura local dos PDFs e gravação em uma única ação. Arquivos digitalizados sem texto são tratados por metadados auditados, e classificações incertas permanecem para conferência.
 
 V1.8.3: honrarias e moções e esportes e vivências como dois indicadores amarelos de Gestão documental e vencimentos, com navegação direta para cada categoria do acervo privado. Removida a listagem duplicada do painel.
+
+V1.8.4: visualizador responsivo de todos os comprovantes, ajuste à tela e à largura, leitura da orientação do texto por página, rotação manual e persistência opcional no manifesto cifrado. PDFs sem texto utilizam a rotação declarada e podem ser corrigidos manualmente; originais, assinaturas e hashes não são alterados.

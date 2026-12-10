@@ -14,3 +14,6 @@ A página reutiliza o renderizador do Perfil completo e o componente SkillsMap/S
 - Snapshot estático do conteúdo aprovado, independente do cofre; alterações posteriores exigem novo link.
 - Firestore guarda apenas a projeção aprovada, não o conteúdo integral privado; o provedor recebe esses dados. Links expirados ficam armazenados, mas inacessíveis ao público, até exclusão pelo proprietário. Não foi ativada política TTL nem faturamento.
 - Nenhuma senha ou token é salvo pelo módulo no navegador; sessão do proprietário em memória. Regras de servidor, não uma tela de login, impedem listagem e escrita anônimas. Não adicionar credenciais ao código. O aplicativo público e o cofre privado continuam separados.
+
+## Homologação ao vivo
+Com SHARE_RELEASE_APPROVED=false, o envio do currículo real é bloqueado. O botão Testar segurança utiliza apenas registros fictícios e verifica permissões HTTP reais do Firestore, expiração pelo servidor e revogação. Ao finalizar, tenta excluir os registros fictícios; se a rede falhar, o proprietário pode excluí-los em Links gerenciados. Somente depois de aprovação do teste e revisão, alterar SHARE_RELEASE_APPROVED para true.

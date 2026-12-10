@@ -1,4 +1,4 @@
-import {SHARE_PROJECT_ID,SHARE_API_KEY,SHARE_CONFIGURED} from '../domain/shareConfig.ts';
+import {SHARE_PROJECT_ID,SHARE_API_KEY,SHARE_CONFIGURED,SHARE_RELEASE_APPROVED} from '../domain/shareConfig.ts';
 import {newShareToken,validShareToken,SHARE_MAX_MINUTES,type ProfilePresentation} from '../domain/profileShare.ts';
 type Document={name:string;fields:{payload?:{stringValue:string};expiresAt?:{timestampValue:string}}};
 export type ShareInfo={token:string;expiresAt:string};
@@ -16,6 +16,7 @@ export async function ownerSignIn(email:string,password:string):Promise<string>{
  const result=await request<{idToken:string}>(u,'POST',undefined,{email,password,returnSecureToken:true});if(!result.idToken)throw Error('Autenticação indisponível.');return result.idToken;
 }
 export async function createShare(profile:ProfilePresentation,minutes:number,idToken:string):Promise<ShareInfo>{
+ if(!SHARE_RELEASE_APPROVED)throw Error('Compartilhamento real bloqueado até homologação.');
  if(!idToken||!Number.isSafeInteger(minutes)||minutes<1||minutes>SHARE_MAX_MINUTES)throw Error('Prazo ou sessão inválidos.');
  const token=newShareToken(),expiresAt=new Date(Date.now()+minutes*60000).toISOString(),payload=JSON.stringify(profile);
  if(new TextEncoder().encode(payload).length>800000||payload.length>300000)throw Error('Perfil muito grande para um único compartilhamento.');
@@ -35,3 +36,39 @@ export async function readShare(token:string,signal?:AbortSignal):Promise<{profi
  return {profile,expiresAt};
 }
 export function shareLink(token:string){const u=new URL(window.location.href);u.search='';u.hash='share='+token;return u.href;}
+
+/** Live test uses only a synthetic profile; validates HTTP permissions rather than client-side expiry. */
+export async function testShareSecurity(idToken:string,progress:(message:string)=>void):Promise<void>{
+ if(!idToken)throw Error('Autentique-se como proprietário.');
+ const tokens=[newShareToken(),newShareToken(),newShareToken()];
+ const [active,expiring,unauthorized]=tokens;
+ const payload=JSON.stringify({name:'Perfil fictício — teste de segurança',headline:'Homologação',company:'',location:'',contact:'',links:[],sections:[{title:'Competências',lines:['Fibra óptica','Anel óptico','Redes']}],totals:{count:0,minutes:0},areas:0,employment:[],featured:[],groups:[],taught:[]});
+ const body=(expiresAt:string)=>({fields:{payload:{stringValue:payload},expiresAt:{timestampValue:expiresAt}}});
+ const call=(u:URL,method='GET',token?:string,data?:unknown)=>fetch(u,{method,headers:headers(token),body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+ const must=async(r:Response,statuses:number[],label:string)=>{if(!statuses.includes(r.status))throw Error(label+': HTTP '+r.status);};
+ const deny=[401,403],unavailable=[401,403,404];
+ const created:string[]=[];
+ try{
+  const future=new Date(Date.now()+120000).toISOString();
+  progress('Verificando gravação do proprietário e leitura pelo link…');
+  await must(await call(url('',{documentId:active}),'POST',idToken,body(future)),[200,201],'Criação pelo proprietário');created.push(active);
+  const visible=await call(url('/'+active));await must(visible,[200],'Leitura pública autorizada');const doc=await visible.json() as Document;if(doc.fields.payload?.stringValue!==payload)throw Error('Conteúdo fictício divergente.');
+  progress('Verificando bloqueio de listagem e escrita anônimas…');
+  await must(await call(url('')),deny,'Listagem anônima');
+  const anonymousWrite=await call(url('',{documentId:unauthorized}),'POST',undefined,body(future));if(anonymousWrite.ok)created.push(unauthorized);await must(anonymousWrite,deny,'Criação anônima');
+  await must(await call(url('/'+active),'PATCH',undefined,body(future)),deny,'Alteração anônima');
+  await must(await call(url('/'+active),'DELETE'),deny,'Exclusão anônima');
+  progress('Verificando revogação pelo proprietário…');
+  await revokeShare(active,idToken);
+  await must(await call(url('/'+active)),unavailable,'Leitura após revogação');
+  progress('Verificando expiração pelo servidor com um link fictício curto…');
+  const expiresAt=new Date(Date.now()+20000).toISOString();
+  await must(await call(url('',{documentId:expiring}),'POST',idToken,body(expiresAt)),[200,201],'Criação com prazo curto');created.push(expiring);
+  await must(await call(url('/'+expiring)),[200],'Leitura antes da expiração');
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,Date.parse(expiresAt)-Date.now()+2500)));
+  await must(await call(url('/'+expiring)),deny,'Leitura após expiração pelo servidor');
+  await must(await call(url('/'+expiring),'GET',idToken),[200],'Confirmação de que o documento expirado ainda existe');
+ }finally{
+  for(const token of created){try{await call(url('/'+token),'DELETE',idToken);}catch{/* Owner can remove synthetic documents from managed links if network is unavailable. */}}
+ }
+}

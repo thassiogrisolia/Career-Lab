@@ -1,6 +1,6 @@
 import type {State,Employment} from './types.ts';
 import {cvModel,courseLine} from './curriculum.ts';
-import {careerPromotions,promotionLine,periodLabel,sortedEmployment,languageLine} from './trajectory.ts';
+import {careerPromotions,promotionLine,periodLabel,sortedEmployment,languageLine,uncertifiedTrainings,uncertifiedTrainingLine,trainingSkills} from './trajectory.ts';
 import {validity} from './courses.ts';
 export const cvTargets={
  general:{label:'Geral',terms:[]},
@@ -46,10 +46,11 @@ export function executiveModel(s:State,target:CVTarget='general'){
  add('Resultados e realizações',plain(chooseText(split(p.achievements),target,3,160)));
  add('Projetos relevantes',plain(chooseText(split(p.projects),target,3,180)));
  add('Formação acadêmica',plain(split(p.education).slice(0,4).map(x=>shorten(x,180))));
- const skills=chooseText([...split(p.skills),...(p.historicalSkills||[])],target,12,90);
+ const skills=chooseText([...split(p.skills),...(p.historicalSkills||[]),...trainingSkills(s)],target,12,90);
  add('Competências',plain(skills.length?[skills.join(' · ')]:[]));
  const areas=chooseText(p.professionalAreas||[],target,5,120);add('Áreas de atuação',plain(areas.length?[areas.join(' · ')]:[]));
  add('Capacitações selecionadas',plain(selectedCourses.map(courseLine)));
+ add('Treinamentos técnicos não certificados',plain(uncertifiedTrainings(s).filter(t=>target==='general'||score(t.title+' '+(t.corporateTraining?.skills||[]).join(' '),target)>0).map(uncertifiedTrainingLine)));
  const languages=p.languageRecords?.length?p.languageRecords.map(languageLine):split(p.languages);
  add('Idiomas',plain(languages));
  if(target==='teaching'){add('Publicações e pesquisas',plain(chooseText(split(p.publications),'general',3,160)));add('Treinamentos ministrados',plain(base.taught.slice(0,3).map(courseLine)))}

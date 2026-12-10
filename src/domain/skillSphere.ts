@@ -4,6 +4,8 @@ export type SphereNode={id:string;label:string;group:string;groupTitle:string;x:
 export type SphereEdge={a:string;b:string;reason:string;type:'application'|'affinity'};
 const relations:[RegExp,RegExp,string][]=[
  [/fibra optica/,/anel optico/,'Topologia e conectividade óptica'],
+ [/radiocomunicacao/,/rede|telefo|telecomunicacao|infraestrutura/,'Comunicação operacional e conectividade'],
+ [/sat|plc|controle de trafego/,/redutores|sensor|monitoramento|automacao/,'Integração temática de sistemas rodoviários e automação'],
  [/pabx|telefonia/,/telefonia ip|cisco|intelbras|siemens/,'Integração de telecomunicações'],
  [/pesagem|balanca/,/balanca|toledo|sensor/,'Instrumentação e automação de pesagem'],
  [/sensor|cancela/,/semaforo|camera|clp|plc|automacao/,'Integração de dispositivos de campo'],

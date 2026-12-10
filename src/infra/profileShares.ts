@@ -5,7 +5,7 @@ export type ShareInfo={token:string;expiresAt:string};
 type Page={documents?:Document[];nextPageToken?:string};
 function requireConfig(){if(!SHARE_CONFIGURED)throw Error('Compartilhamento ainda não configurado.');}
 function url(path:string,params:Record<string,string>={}){requireConfig();const u=new URL('https://firestore.googleapis.com/v1/projects/'+SHARE_PROJECT_ID+'/databases/(default)/documents/profileShares'+path);u.searchParams.set('key',SHARE_API_KEY);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);return u;}
-function headers(idToken?:string){return idToken?{'Content-Type':'application/json',Authorization:'Bearer '+idToken}:{'Content-Type':'application/json'};}
+function headers(idToken?:string):Headers{const h=new Headers({'Content-Type':'application/json'});if(idToken)h.set('Authorization','Bearer '+idToken);return h;}
 async function request<T>(u:URL,method='GET',idToken?:string,body?:unknown,signal?:AbortSignal):Promise<T>{
  const response=await fetch(u,{method,headers:headers(idToken),body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal});
  if(!response.ok)throw Error(response.status===401?'Sessão inválida. Autentique-se novamente.':response.status===403||response.status===404?'Acesso indisponível ou link expirado/revogado.':'Não foi possível consultar o compartilhamento.');

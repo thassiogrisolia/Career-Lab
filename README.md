@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.8.7. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.9.0. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -76,3 +76,6 @@ V1.8.5: identificação de autoria no rodapé da tela de acesso e de todas as te
 V1.8.6: treinamentos técnicos concluídos sem certificação emitida, com modalidade, período, contratante, instrutor e competências abordadas; currículo e mapa de competências utilizam os registros autodeclarados sem somar horas, documentos ou pendências de RH.
 
 V1.8.7: treinamentos sem certificação emitida também aparecem em Cursos e qualificações, com filtros por ano, categoria, situação e pesquisa; ficha informativa, sem alterar os totais ou duplicar registros do histórico.
+
+## Compartilhamento temporário (V1.9.0)
+Veja [configuração e validação do compartilhamento](docs/profile-share.md). Projeto separado configurado; publicação das regras confirmada pelo proprietário. A verificação ao vivo permanece disponível no painel.

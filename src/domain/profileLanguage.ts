@@ -2,6 +2,81 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Tecnologia da Informação":"Information Technology",
+"Automação e concessões rodoviárias":"Automation and highway concessions",
+"Infraestrutura e telecomunicações":"Infrastructure and telecommunications",
+"Gestão administrativa e hospitalar":"Administrative and hospital management",
+"Docência":"Teaching",
+"Produção audiovisual":"Audiovisual production",
+"Compra de combustíveis":"Fuel procurement",
+"Recrutamento e contratação":"Recruitment and hiring",
+"Departamento pessoal":"Human resources administration",
+"Gestão hospitalar":"Hospital management",
+"Filmagem com drones":"Drone videography",
+"Portões eletrônicos":"Electronic gates",
+"Grupos geradores":"Generator sets",
+"Servidores de impressão":"Print servers",
+"Câmeras Speed Dome":"Speed dome cameras",
+"Gestão de fornecedores":"Supplier management",
+"Gestão de contratos":"Contract management",
+"CFTV":"CCTV",
+"Atualização de firmwares":"Firmware updates",
+"Logística":"Logistics",
+"Infraestrutura corporativa":"Corporate infrastructure",
+"Planejamento de upgrades":"Upgrade planning",
+"Docência em informática":"Computer science teaching",
+"Balanças digitais Toledo":"Toledo digital scales",
+"SAT — Sistema de Análise de Tráfego":"SAT — Traffic Analysis System",
+"Sistemas de Análise de Tráfego (SAT)":"Traffic Analysis Systems (SAT)",
+"PLC FX5 Mitsubishi":"Mitsubishi FX5 PLC",
+"Suporte N2":"Level 2 support",
+"Suporte N1":"Level 1 support",
+"Segurança da informação":"Information security",
+"Banco de dados":"Databases",
+"Análise de dados":"Data analysis",
+"Inteligência artificial":"Artificial intelligence",
+"Desenvolvimento de software":"Software development",
+"Redes de computadores":"Computer networks",
+"Gestão de TI":"IT management",
+"Gestão de projetos":"Project management",
+"Gestão de pessoas":"People management",
+"Gestão financeira":"Financial management",
+"Gestão de estoques":"Inventory management",
+"Faturamento":"Billing",
+"Compras":"Procurement",
+"Monitoramento":"Monitoring",
+"Manutenção preventiva":"Preventive maintenance",
+"Manutenção corretiva":"Corrective maintenance",
+"Automação":"Automation",
+"Telecomunicações":"Telecommunications",
+"Telefonia IP":"IP telephony",
+"Radiocomunicação":"Radio communications",
+"Redutores de velocidade":"Speed reducers",
+"Detectores de altura":"Height detectors",
+"Painéis de Mensagem Variável (PMV)":"Variable message signs (VMS)",
+"Sinalização":"Signaling",
+"Sensores":"Sensors",
+"Cancelas":"Barrier gates",
+"Semáforos":"Traffic lights",
+"TIC e dados":"ICT and data",
+"Segurança e Operação":"Safety and Operations",
+"Gestão e liderança":"Management and leadership",
+"Ensino Fundamental":"Elementary and lower secondary education",
+"Ensino Médio":"Upper secondary education",
+"Licenciatura Plena em Computação":"Teaching degree in Computing",
+"A confirmar":"To be confirmed",
+"Concluído":"Completed",
+"Em andamento":"In progress",
+"Presencial":"In person",
+"Carga horária não informada":"Duration not specified",
+"Concluído — sem certificação emitida (autodeclarado)":"Completed — no certificate issued (self-reported)",
+"Básico":"Basic",
+"Avançado":"Advanced",
+"Fluente":"Fluent",
+"Júnior":"Junior",
+"Pleno":"Mid-level",
+"Sênior":"Senior",
+"Técnico Sênior":"Senior technician",
  "competências":"skills","conexões":"connections",
  "Sobre": "Professional summary",
  "Áreas de atuação profissional": "Professional focus areas",
@@ -103,7 +178,15 @@ export function profileText(value:string,lang:ProfileLanguage,entries:Translatio
  const custom=entries.find(e=>e.source===value)?.english.trim();
  if(custom)return custom;
  if(value.startsWith('Afinidade de área: '))return 'Shared domain: '+profileText(value.slice('Afinidade de área: '.length),lang,entries);
- return Object.prototype.hasOwnProperty.call(labels,value)?labels[value]:value;
+ if(Object.prototype.hasOwnProperty.call(labels,value))return labels[value];
+ const lower=value.trim().toLocaleLowerCase('pt-BR');
+ const equivalent=Object.keys(labels).find(k=>k.toLocaleLowerCase('pt-BR')===lower);
+ if(equivalent)return labels[equivalent];
+ if(/^\d{2}\/\d{2}\/\d{4}$/.test(value)){const [d,m,y]=value.split('/');return m+'/'+d+'/'+y;}
+ if(/^\d+ h\/a$/.test(value))return value.replace(' h/a',' class hours');
+ if(value.includes(' · '))return value.split(' · ').map(v=>profileText(v,lang,entries)).join(' · ');
+ if(value.includes(' — '))return value.split(' — ').map(v=>profileText(v,lang,entries)).join(' — ');
+ return value;
 }
 export function translatableProfileText(cv:ProfilePresentation):string[]{
  const values=[cv.headline,...cv.sections.flatMap(s=>s.lines),...cv.employment.flatMap(e=>[e.role,e.description,...(e.progression||[]).flatMap(p=>[p.role,p.description])]),...cv.groups.flatMap(g=>[g.name,...g.courses.flatMap(c=>[c.title,c.duration,c.date])]),...cv.featured.flatMap(c=>[c.title,c.duration,c.date]),...cv.taught.map(c=>c.line)];
@@ -112,4 +195,23 @@ export function translatableProfileText(cv:ProfilePresentation):string[]{
 export function approvedProfileTranslations(cv:ProfilePresentation,entries:TranslationEntry[]=[]):TranslationEntry[]{
  const allowed=new Set(translatableProfileText(cv));
  return entries.filter(e=>allowed.has(e.source)&&typeof e.english==='string'&&e.english.trim()).map(e=>({source:e.source,english:e.english.trim()}));
+}
+
+// The batch contains only the explicitly projected professional text, no state or document metadata.
+export function translationBatch(cv:ProfilePresentation){
+ const entries=cv.englishTranslations||[];
+ return {schema:1,language:'en-US',entries:translatableProfileText(cv).map(source=>({source,english:entries.find(e=>e.source===source)?.english||((profileText(source,'en')!==source)?profileText(source,'en'):'')}))};
+}
+export function mergeTranslationBatch(cv:ProfilePresentation,existing:TranslationEntry[],raw:string):TranslationEntry[]{
+ const data=JSON.parse(raw);
+ if(data?.schema!==1||data?.language!=='en-US'||!Array.isArray(data.entries)||data.entries.length>10000)throw Error('Formato de traduções inválido.');
+ const allowed=new Set(translatableProfileText(cv)),next=new Map(existing.map(e=>[e.source,e.english]));
+ let accepted=0;
+ for(const e of data.entries){
+  if(!e||typeof e.source!=='string'||typeof e.english!=='string'||e.english.length>20000)throw Error('Entrada de tradução inválida.');
+  if(!allowed.has(e.source))throw Error('O arquivo contém textos que não correspondem ao perfil atual. Exporte novamente.');
+  if(e.english.trim()){next.set(e.source,e.english.trim());accepted++;}
+ }
+ if(!accepted)throw Error('Nenhuma tradução preenchida no arquivo.');
+ return Array.from(next,([source,english])=>({source,english}));
 }

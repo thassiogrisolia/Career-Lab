@@ -21,10 +21,7 @@ service cloud.firestore {
   // No public reads/listing, no arbitrary fields or timestamps.
   match /profileShareAccess/{token} {
    function validShare() {
-    return token.matches('^[a-f0-9]{64} { allow read, write: if false; }
- }
-}
-)
+    return token.matches('^[a-f0-9]{64}$')
       && exists(/databases/$(database)/documents/profileShares/$(token))
       && get(/databases/$(database)/documents/profileShares/$(token)).data.expiresAt > request.time;
    }

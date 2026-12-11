@@ -28,3 +28,5 @@ Com SHARE_RELEASE_APPROVED=false, o envio do currículo real é bloqueado. O bot
 
 ### V1.10.1 — painel privado
 Após autenticar, abra Histórico de acessos em Compartilhar perfil. O resumo agrega somente respostas efetivamente consultadas dos links atuais, com filtro por validade e primeiro/último acesso em Brasília. Não confundir indisponibilidade com zero. Revogados e aberturas anteriores à ativação das regras não aparecem. Não adiciona geolocalização, identificação ou coleta de comportamento.
+### V1.10.2
+Bandeiras SVG locais, vocabulário técnico ampliado e importação/exportação em lote de traduções do perfil compartilhável em Perfil > Traduções do currículo (EN). A tradução dos textos livres requer revisão e preenchimento; não há envio automático a serviços externos. O JSON é local e não deve ser publicado no repositório. Após importar, salve/sincronize o cofre e gere novo link para incluir as traduções revisadas. Corrigido o template de regras para refletir o histórico básico já publicado manualmente; não é necessário republicar se as regras em produção já estiverem corretas.

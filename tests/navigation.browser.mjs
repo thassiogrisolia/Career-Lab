@@ -59,6 +59,11 @@ try {
  await page.locator('.cv-professional').waitFor();
  const sphere=page.getByRole('region',{name:'Esfera de inter-relações das competências'});
  await sphere.waitFor();
+ await page.getByRole('button',{name:'EN',exact:true}).click();
+ await page.getByRole('region',{name:'Interactive skills network'}).waitFor();
+ await page.getByRole('button',{name:'Print / save PDF',exact:true}).waitFor();
+ await page.getByRole('button',{name:'PT-BR',exact:true}).click();
+ await sphere.waitFor();
  await sphere.getByLabel('Selecionar competência',{exact:true}).selectOption('fibra optica');
  await sphere.getByRole('heading',{name:'Fibra óptica',exact:true}).waitFor();
  await sphere.locator('.sphere-related').getByRole('button',{name:/Anel óptico/}).waitFor();

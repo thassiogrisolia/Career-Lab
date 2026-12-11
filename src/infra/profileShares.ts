@@ -2,6 +2,7 @@ import {SHARE_PROJECT_ID,SHARE_API_KEY,SHARE_CONFIGURED,SHARE_RELEASE_APPROVED} 
 import {newShareToken,validShareToken,SHARE_MAX_MINUTES,type ProfilePresentation} from '../domain/profileShare.ts';
 type Document={name:string;fields:{payload?:{stringValue:string};expiresAt?:{timestampValue:string}}};
 export type ShareInfo={token:string;expiresAt:string};
+export type ShareAccess={count:number;first:string;last:string};
 type Page={documents?:Document[];nextPageToken?:string};
 function requireConfig(){if(!SHARE_CONFIGURED)throw Error('Compartilhamento ainda não configurado.');}
 function url(path:string,params:Record<string,string>={}){requireConfig();const u=new URL('https://firestore.googleapis.com/v1/projects/'+SHARE_PROJECT_ID+'/databases/(default)/documents/profileShares'+path);u.searchParams.set('key',SHARE_API_KEY);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);return u;}
@@ -26,7 +27,34 @@ export async function createShare(profile:ProfilePresentation,minutes:number,idT
 export async function listShares(idToken:string):Promise<ShareInfo[]>{
  const result:ShareInfo[]=[];let pageToken='';do{const page:Page=await request<Page>(url('',{pageSize:'100',...(pageToken?{pageToken}:{})}),'GET',idToken);for(const d of page.documents||[]){const token=d.name.split('/').pop()||'',expiresAt=d.fields.expiresAt?.timestampValue||'';if(validShareToken(token)&&Number.isFinite(Date.parse(expiresAt)))result.push({token,expiresAt});}pageToken=page.nextPageToken||'';}while(pageToken);return result.sort((a,b)=>b.expiresAt.localeCompare(a.expiresAt));
 }
-export async function revokeShare(token:string,idToken:string){if(!validShareToken(token)||!idToken)throw Error('Link ou sessão inválidos.');const response=await fetch(url('/'+token),{method:'DELETE',headers:headers(idToken),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('Não foi possível revogar o link.');}
+function accessUrl(token:string){const u=url('/'+token);u.pathname=u.pathname.replace('/documents/profileShares/','/documents/profileShareAccess/');return u;}
+export async function readShareAccess(token:string,idToken:string):Promise<ShareAccess>{
+ if(!validShareToken(token)||!idToken)throw Error('Link ou sessão inválidos.');
+ const response=await fetch(accessUrl(token),{headers:headers(idToken),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ if(response.status===404)return {count:0,first:'',last:''};
+ if(!response.ok)throw Error('Histórico indisponível: confira as regras do Firebase.');
+ const doc=await response.json(),fields=doc.fields||{};
+ return {count:Number(fields.count?.integerValue||0),first:fields.first?.timestampValue||'',last:fields.last?.timestampValue||''};
+}
+export async function recordShareAccess(token:string,signal?:AbortSignal):Promise<void>{
+ if(!validShareToken(token))return;
+ const u=accessUrl(token),name='projects/'+SHARE_PROJECT_ID+'/databases/(default)/documents/profileShareAccess/'+token;
+ u.pathname=u.pathname.replace(/\/documents\/profileShareAccess\/[^/]+$/,'/documents:commit');
+ const time=(fieldPath:string)=>({fieldPath,setToServerValue:'REQUEST_TIME'});
+ const send=async(write:unknown)=>fetch(u,{method:'POST',headers:headers(),body:JSON.stringify({writes:[write]}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal});
+ // The create precondition preserves the first server timestamp. The update is atomic.
+ const created=await send({update:{name,fields:{count:{integerValue:'1'}}},updateTransforms:[time('first'),time('last')],currentDocument:{exists:false}});
+ if(created.ok)return;
+ if(signal?.aborted)return;
+ // Only fall back on an explicit conflict/precondition failure, not an ambiguous network failure.
+ if(![400,403,409,412].includes(created.status))throw Error('Histórico indisponível.');
+ const updated=await send({transform:{document:name,fieldTransforms:[{fieldPath:'count',increment:{integerValue:'1'}},time('last')]},currentDocument:{exists:true}});
+ if(!updated.ok)throw Error('Histórico indisponível.');
+}
+export async function revokeShare(token:string,idToken:string){if(!validShareToken(token)||!idToken)throw Error('Link ou sessão inválidos.');const response=await fetch(url('/'+token),{method:'DELETE',headers:headers(idToken),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('Não foi possível revogar o link.');
+ // Revocation always takes priority. Historical aggregate is best-effort cleanup.
+ try{await fetch(accessUrl(token),{method:'DELETE',headers:headers(idToken),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});}catch{/* link already revoked */}
+}
 export async function readShare(token:string,signal?:AbortSignal):Promise<{profile:ProfilePresentation;expiresAt:string}>{
  if(!validShareToken(token))throw Error('Link inválido.');
  const d=await request<Document>(url('/'+token),'GET',undefined,undefined,signal),expiresAt=d.fields.expiresAt?.timestampValue||'';

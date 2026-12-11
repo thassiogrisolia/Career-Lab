@@ -17,3 +17,11 @@ A página reutiliza o renderizador do Perfil completo e o componente SkillsMap/S
 
 ## Homologação ao vivo
 Com SHARE_RELEASE_APPROVED=false, o envio do currículo real é bloqueado. O botão Testar segurança utiliza apenas registros fictícios e verifica permissões HTTP reais do Firestore, expiração pelo servidor e revogação. Ao finalizar, tenta excluir os registros fictícios; se a rede falhar, o proprietário pode excluí-los em Links gerenciados. Nesta versão SHARE_RELEASE_APPROVED=true por autorização expressa do proprietário, que solicitou publicação direta após configurar as regras. O teste ao vivo ainda não foi executado; continua disponível no painel, sem necessidade de ambiente separado.
+
+
+## V1.10.0 — currículo bilíngue e histórico
+
+- O perfil completo apresenta a esfera interativa após o resumo, com navegação por seções e seletor PT-BR/EN. O PDF usa a impressão do navegador no idioma ativo; a esfera interativa não faz parte do arquivo estático. PDFs baixados não são revogáveis.
+- O proprietário pode revisar textos em Perfil > Traduções do currículo (EN). Os rótulos do sistema têm tradução local. Textos livres sem tradução permanecem no original, sem envio a serviços externos. Só traduções de campos da projeção autorizada entram no snapshot. Links anteriores permanecem válidos, mas não ganham traduções privadas adicionadas depois; gere um novo link após salvar e revisar.
+- Para ativar o histórico, publique o arquivo `firestore.rules` atualizado no console do projeto, substituindo REPLACE_WITH_OWNER_UID pelo UID proprietário já utilizado nas regras em produção. Não publique o placeholder. As regras anteriores continuam funcionando para os links, mas recusam a coleta e a consulta de histórico. O histórico não altera a validade ou revogação.
+- O agregado guarda contagem e horários de primeira/última abertura gerados no servidor. É uma métrica de aberturas enviadas pelo navegador, não uma identificação nem uma trilha de auditoria incontestável: quem possui um link válido pode repetir incrementos; clientes que bloqueiam a coleta não contam. Não há retroatividade, IP ou identificadores pessoais na estrutura. A coleta usa a cota gratuita existente; monitore uso. Revogar bloqueia imediatamente novos incrementos e tenta excluir o agregado; se a limpeza falhar, o administrador pode removê-lo pelo console.

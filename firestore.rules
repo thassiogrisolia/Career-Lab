@@ -17,6 +17,34 @@ service cloud.firestore {
    allow delete: if owner();
    allow update: if false;
   }
+  // Optional aggregate: write-only for holders of a currently valid link.
+  // No public reads/listing, no arbitrary fields or timestamps.
+  match /profileShareAccess/{token} {
+   function validShare() {
+    return token.matches('^[a-f0-9]{64} { allow read, write: if false; }
+ }
+}
+)
+      && exists(/databases/$(database)/documents/profileShares/$(token))
+      && get(/databases/$(database)/documents/profileShares/$(token)).data.expiresAt > request.time;
+   }
+   function exactFields() {
+    return request.resource.data.keys().hasOnly(['count','first','last'])
+      && request.resource.data.keys().hasAll(['count','first','last'])
+      && request.resource.data.count is int
+      && request.resource.data.first is timestamp
+      && request.resource.data.last == request.time;
+   }
+   allow get: if owner();
+   allow list: if false;
+   allow create: if validShare() && exactFields()
+     && request.resource.data.count == 1
+     && request.resource.data.first == request.time;
+   allow update: if validShare() && exactFields()
+     && request.resource.data.first == resource.data.first
+     && request.resource.data.count == resource.data.count + 1;
+   allow delete: if owner();
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }

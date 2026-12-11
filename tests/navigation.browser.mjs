@@ -59,12 +59,12 @@ try {
  await page.locator('.cv-professional').waitFor();
  const sphere=page.getByRole('region',{name:'Esfera de inter-relações das competências'});
  await sphere.waitFor();
- assert.equal(await page.getByRole('button',{name:'PT-BR',exact:true}).locator('svg.cv-flag').count(),1);
+ assert.equal(await page.getByRole('button',{name:'PT',exact:true}).locator('svg.cv-flag').count(),1);
  assert.equal(await page.getByRole('button',{name:'EN',exact:true}).locator('svg.cv-flag').count(),1);
  await page.getByRole('button',{name:'EN',exact:true}).click();
  await page.getByRole('region',{name:'Interactive skills network'}).waitFor();
  await page.getByRole('button',{name:'Print / save PDF',exact:true}).waitFor();
- await page.getByRole('button',{name:'PT-BR',exact:true}).click();
+ await page.getByRole('button',{name:'PT',exact:true}).click();
  await sphere.waitFor();
  await sphere.getByLabel('Selecionar competência',{exact:true}).selectOption('fibra optica');
  await sphere.getByRole('heading',{name:'Fibra óptica',exact:true}).waitFor();

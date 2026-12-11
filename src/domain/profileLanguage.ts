@@ -2,6 +2,128 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Computação":"Computing",
+"TI e Automação":"IT and Automation",
+"Computação | TI e Automação":"Computing | IT and Automation",
+"Concessões Rodoviárias":"Highway Concessions",
+"Técnico em Automação e TI":"IT and Automation Technician",
+"Técnico Administrativo":"Administrative Technician",
+"Assistente Administrativo":"Administrative Assistant",
+"Auxiliar Administrativo":"Administrative Assistant",
+"Técnico em Informática":"IT Technician",
+"Técnico em Informática — Júnior a Pleno":"IT Technician — Junior to Mid-level",
+"Júnior a Pleno":"Junior to Mid-level",
+"Controle de acesso":"Access control",
+"Telefonia IP Cisco":"Cisco IP telephony",
+"PABX analógico e digital":"Analog and digital PBX",
+"Sistema de Radiocomunicação":"Radio communication system",
+"Documentação técnica":"Technical documentation",
+"Redutores de velocidade F-LIN e F-LAC":"F-LIN and F-LAC speed reduction systems",
+"Redutores de velocidade F-LAC e F-LIN":"F-LAC and F-LIN speed reduction systems",
+"Intelbras e Siemens":"Intelbras and Siemens",
+"Sistema de Análise de Tráfego":"Traffic Analysis System",
+"Sistemas de Análise de Tráfego":"Traffic Analysis Systems",
+"Latim":"Latin",
+"Libras":"Brazilian Sign Language (Libras)",
+"Seis meses de estudos":"Six months of study",
+"Moção de Aplausos - Campeão Brasileiro de Karatê por Equipe":"Motion of Applause – Brazilian Team Karate Champion",
+"Moção de Louvor - Karatê":"Motion of Commendation – Karate",
+"Batismo Submarino":"Introductory scuba dive",
+"Gashuku Internacional":"International Gashuku",
+"Copa Interestadual Mato Grosso de Karatê":"Mato Grosso Interstate Karate Cup",
+"Ética e compliance":"Ethics and Compliance",
+"Assédio Eleitoral":"Electoral harassment",
+"Conduta Ética no Ambiente de Trabalho":"Ethical conduct in the workplace",
+"Ética Profissional":"Professional ethics",
+"Diversidade e Inclusão I: Preconceito Etário e de Gênero":"Diversity and Inclusion I: Age and Gender Bias",
+"Racismo: Expressões para Eliminar do Seu Vocabulário":"Racism: Expressions to remove from your vocabulary",
+"Anticorrupção Básico":"Basic anti-corruption training",
+"Legislação Trabalhista":"Labor law",
+"Propriedade Intelectual":"Intellectual property",
+"Direção Defensiva":"Defensive driving",
+"Brigada de Incêndio - Tipo I":"Fire brigade training – Type I",
+"Segurança do Trabalho":"Occupational safety",
+"Gestão administrativa":"Administrative management",
+"Emissão de notas fiscais":"Invoice issuance",
+"Acompanhamento de estoque":"Inventory tracking",
+"Contratação e recrutamento de pessoal":"Staff hiring and recruitment",
+"Sistemas de monitoramento CFTV":"CCTV monitoring systems",
+"Manutenção de equipamentos":"Equipment maintenance",
+"Instalação e manutenção":"Installation and maintenance",
+"Suporte técnico":"Technical support",
+"Atendimento ao usuário":"User support",
+"Planejamento tecnológico":"Technology planning",
+"Gestão de infraestrutura":"Infrastructure management",
+"Infraestrutura de TI":"IT infrastructure",
+"Sistemas operacionais":"Operating systems",
+"Servidores":"Servers",
+"Servidores Linux":"Linux servers",
+"Servidores Windows":"Windows servers",
+"Virtualização":"Virtualization",
+"Armazenamento":"Storage",
+"Segurança de redes":"Network security",
+"Redes industriais":"Industrial networks",
+"Automação industrial":"Industrial automation",
+"Controladores lógicos programáveis":"Programmable logic controllers",
+"Instrumentação":"Instrumentation",
+"Gestão de incidentes":"Incident management",
+"Gestão de serviços de TI":"IT service management",
+"Controle de tráfego":"Traffic control",
+"Sistemas de pesagem":"Weighing systems",
+"Praças de pedágio":"Toll plazas",
+"Operação rodoviária":"Highway operations",
+"Manutenção rodoviária":"Highway maintenance",
+"Monitoramento de redes":"Network monitoring",
+"Gestão de processos":"Process management",
+"Planejamento estratégico":"Strategic planning",
+"Liderança":"Leadership",
+"Trabalho em equipe":"Teamwork",
+"Comunicação":"Communication",
+"Negociação":"Negotiation",
+"Gestão de riscos":"Risk management",
+"Gestão de qualidade":"Quality management",
+"Educação":"Education",
+"Acadêmico":"Academic",
+"Aleatória":"General training",
+"Rodovias":"Highways",
+"TIC":"ICT",
+"Gestão e negócios":"Management and business",
+"Tecnologia e inovação":"Technology and innovation",
+"Conclusão":"Completion",
+"Certificado":"Certificate",
+"Certificação":"Certification",
+"Graduação":"Undergraduate degree",
+"Especialização":"Postgraduate specialization",
+"Mestrado":"Master's degree",
+"Trabalho de Conclusão de Curso":"Undergraduate final project",
+"TCC":"Undergraduate final project",
+"Informática":"Computing",
+"Informática básica":"Basic computing",
+"Programação":"Programming",
+"Programação de CLP Básico (GX Works3)":"Basic PLC programming (GX Works3)",
+"Introdução à programação":"Introduction to programming",
+"Excel básico":"Basic Excel",
+"Excel avançado":"Advanced Excel",
+"Segurança cibernética":"Cybersecurity",
+"Proteção de dados":"Data protection",
+"Lei Geral de Proteção de Dados (LGPD)":"Brazilian General Data Protection Law (LGPD)",
+"Primeiros Socorros":"First aid",
+"Prevenção de acidentes":"Accident prevention",
+"Combate a incêndio":"Firefighting",
+"Saúde e segurança do trabalho":"Occupational health and safety",
+"Meio ambiente":"Environment",
+"Atendimento ao cliente":"Customer service",
+"Educação financeira":"Financial literacy",
+"Administração":"Administration",
+"Contratante":"Contracting organization",
+"Sem certificação emitida":"No certificate issued",
+"Autodeclarado":"Self-reported",
+"A distância":"Remote learning",
+"Online":"Online",
+"Português do Brasil":"Brazilian Portuguese",
+"Inglês americano":"American English",
+"Não informado":"Not specified",
+"Sem informação":"Not specified",
 "Tecnologia da Informação":"Information Technology",
 "Automação e concessões rodoviárias":"Automation and highway concessions",
 "Infraestrutura e telecomunicações":"Infrastructure and telecommunications",
@@ -185,11 +307,22 @@ export function profileText(value:string,lang:ProfileLanguage,entries:Translatio
  if(/^\d{2}\/\d{2}\/\d{4}$/.test(value)){const [d,m,y]=value.split('/');return m+'/'+d+'/'+y;}
  if(/^\d+ h\/a$/.test(value))return value.replace(' h/a',' class hours');
  if(value.includes(' · '))return value.split(' · ').map(v=>profileText(v,lang,entries)).join(' · ');
+ if(value.includes(' | '))return value.split(' | ').map(v=>profileText(v,lang,entries)).join(' | ');
  if(value.includes(' — '))return value.split(' — ').map(v=>profileText(v,lang,entries)).join(' — ');
  return value;
 }
+// A partially translated compound string must remain pending until every component is reviewed.
+export function translationReviewed(source:string,entries:TranslationEntry[]=[]):boolean{
+ if(!source?.trim())return true;
+ if(entries.some(e=>e.source===source&&e.english.trim()))return true;
+ const lower=source.trim().toLocaleLowerCase('pt-BR');
+ if(Object.keys(labels).some(k=>k.toLocaleLowerCase('pt-BR')===lower))return true;
+ if(/^(?:\d{4}|\d{2}\/\d{4}|\d{2}\/\d{2}\/\d{4}|\d+ h\/a|\d+h \d+min)$/.test(source))return true;
+ for(const separator of [' · ',' | ',' — '])if(source.includes(separator))return source.split(separator).every(s=>translationReviewed(s,entries));
+ return false;
+}
 export function translatableProfileText(cv:ProfilePresentation):string[]{
- const values=[cv.headline,...cv.sections.flatMap(s=>s.lines),...cv.employment.flatMap(e=>[e.role,e.description,...(e.progression||[]).flatMap(p=>[p.role,p.description])]),...cv.groups.flatMap(g=>[g.name,...g.courses.flatMap(c=>[c.title,c.duration,c.date])]),...cv.featured.flatMap(c=>[c.title,c.duration,c.date]),...cv.taught.map(c=>c.line)];
+ const values=[cv.headline,...cv.sections.filter(s=>s.title!=='Experiência profissional'||!cv.employment.length).flatMap(s=>s.lines),...cv.employment.flatMap(e=>[e.role,e.description,...(e.progression||[]).flatMap(p=>[p.role,p.description])]),...cv.groups.flatMap(g=>[g.name,...g.courses.flatMap(c=>[c.title,c.duration,c.date])]),...cv.featured.flatMap(c=>[c.title,c.duration,c.date]),...cv.taught.map(c=>c.line)];
  return [...new Set(values.filter(v=>v?.trim()))];
 }
 export function approvedProfileTranslations(cv:ProfilePresentation,entries:TranslationEntry[]=[]):TranslationEntry[]{
@@ -200,7 +333,7 @@ export function approvedProfileTranslations(cv:ProfilePresentation,entries:Trans
 // The batch contains only the explicitly projected professional text, no state or document metadata.
 export function translationBatch(cv:ProfilePresentation){
  const entries=cv.englishTranslations||[];
- return {schema:1,language:'en-US',entries:translatableProfileText(cv).map(source=>({source,english:entries.find(e=>e.source===source)?.english||((profileText(source,'en')!==source)?profileText(source,'en'):'')}))};
+ return {schema:1,language:'en-US',entries:translatableProfileText(cv).map(source=>({source,english:entries.find(e=>e.source===source)?.english||(translationReviewed(source)?profileText(source,'en'):'')}))};
 }
 export function mergeTranslationBatch(cv:ProfilePresentation,existing:TranslationEntry[],raw:string):TranslationEntry[]{
  const data=JSON.parse(raw);

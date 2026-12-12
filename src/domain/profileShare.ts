@@ -5,7 +5,7 @@ import {cvModel,courseLine} from './curriculum.ts';
 import {courseDate,courseDuration} from './courses.ts';
 import {sortedEmployment} from './trajectory.ts';
 export type PresentedCourse={id:string;title:string;institution:string;duration:string;date:string;line:string};
-export type ProfilePresentation={research?:ResearchPresentation;englishTranslations?:TranslationEntry[];name:string;headline:string;company:string;location:string;contact:string;links:{label:string;url:string}[];sections:{title:string;lines:string[]}[];totals:{count:number;minutes:number};areas:number;employment:Employment[];featured:PresentedCourse[];groups:{name:string;courses:PresentedCourse[]}[];taught:PresentedCourse[]};
+export type ProfilePresentation={attachments?:import('./shareDocuments.ts').SharedAttachment[];research?:ResearchPresentation;englishTranslations?:TranslationEntry[];name:string;headline:string;company:string;location:string;contact:string;links:{label:string;url:string}[];sections:{title:string;lines:string[]}[];totals:{count:number;minutes:number};areas:number;employment:Employment[];featured:PresentedCourse[];groups:{name:string;courses:PresentedCourse[]}[];taught:PresentedCourse[]};
 /** Explicit display projection; never serializes State, certificates, vault paths, or account credentials. */
 export function profilePresentation(state:State,external=false):ProfilePresentation{
  const cv=cvModel(state,'complete');

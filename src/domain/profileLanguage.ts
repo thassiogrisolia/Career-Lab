@@ -346,7 +346,7 @@ export function translationReviewed(source:string,entries:TranslationEntry[]=[])
  return false;
 }
 export function translatableProfileText(cv:ProfilePresentation):string[]{
- const values=[cv.headline,...cv.sections.filter(s=>s.title!=='Experiência profissional'||!cv.employment.length).flatMap(s=>s.lines),...cv.employment.flatMap(e=>[e.role,e.description,...(e.progression||[]).flatMap(p=>[p.role,p.description])]),...cv.groups.flatMap(g=>[g.name,...g.courses.flatMap(c=>[c.title,c.duration,c.date])]),...cv.featured.flatMap(c=>[c.title,c.duration,c.date]),...cv.taught.map(c=>c.line)];
+ const values=[cv.headline,...cv.sections.filter(s=>s.title!=='Experiência profissional'||!cv.employment.length).flatMap(s=>s.lines),...cv.employment.flatMap(e=>[e.role,e.description,...(e.progression||[]).flatMap(p=>[p.role,p.description])]),...cv.groups.flatMap(g=>[g.name,...g.courses.flatMap(c=>[c.title,c.duration,c.date])]),...cv.featured.flatMap(c=>[c.title,c.duration,c.date]),...cv.taught.map(c=>c.line),...(cv.research?.skills.flatMap(s=>s.evidence)||[])];
  return [...new Set(values.filter(v=>v?.trim()))];
 }
 export function approvedProfileTranslations(cv:ProfilePresentation,entries:TranslationEntry[]=[]):TranslationEntry[]{

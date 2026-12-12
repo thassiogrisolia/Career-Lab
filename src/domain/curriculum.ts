@@ -1,3 +1,4 @@
+import {orderQualificationGroups,rankQualifications} from './qualificationRanking.ts';
 import type {State,Course} from './types.ts';import {sortedEmployment,employmentLine,languageLine,uncertifiedTrainings,uncertifiedTrainingLine,trainingSkills} from './trajectory.ts';import {academicSkills,distinctSkills} from './academicPortfolio.ts';import {schoolEducationLines} from './school.ts';
 import {counted,courseDuration,courseDate,dateBr,stats,safeLink} from './courses.ts';
 export type CVMode='complete'|'executive';
@@ -10,7 +11,7 @@ export function cvModel(s:State,mode:CVMode){
  const p=s.profile,totals=stats(s),all=s.courses.filter(counted).sort((a,b)=>b.completedOn.localeCompare(a.completedOn)||a.title.localeCompare(b.title,'pt-BR'));
  const selected=new Set(p.featuredCourseIds||[]),featured=all.filter(c=>selected.has(c.id));
  const courses=mode==='complete'?all:featured.length?featured:all.slice(0,8);
- const groups=[...new Set(courses.map(c=>c.category||'A classificar'))].map(name=>({name,courses:courses.filter(c=>(c.category||'A classificar')===name)}));
+ const groups=orderQualificationGroups([...new Set(courses.map(c=>c.category||'A classificar'))].map(name=>({name,courses:rankQualifications(courses.filter(c=>(c.category||'A classificar')===name),s).map(x=>x.course)})));
  const taught=s.courses.filter(c=>c.kind==='Ministrado'&&c.status==='Concluído');
  const links=[['LinkedIn',p.linkedin],['Portfólio',p.portfolio],['Lattes',p.lattes]].map(([label,url])=>({label:label!,url:safeLink(url||'')})).filter(x=>x.url);
  const sections:CVSection[]=[

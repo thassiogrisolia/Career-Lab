@@ -27,8 +27,8 @@ export function qualificationScore(c:Course,s:State,day=today()):QualificationSc
  // Title/category signals are heuristics, not claims about actual mastery.
  const alignment=Math.round(40*Math.min(1,(categoryRelevance(c.category||'A classificar')/100)*.8+(tech?.2:0)));
  const application=tech?(practice?25:21):technicalCategories.has(cat)?(practice?19:15):practice?15:8;
- const documents=s.docs.filter(d=>!!d.path&&(d.courseId===c.id||c.docIds.includes(d.id)));
- const verified=documents.some(d=>recognized.test(normalized(d.verification)));
+ const documents=s.docs.filter(d=>!!d.path&&(d.courseId===c.id||(c.docIds||[]).includes(d.id)));
+ const verified=documents.some(d=>recognized.test(normalized(d.verification||'')));
  const evidence=verified?15:documents.length?12:0; // archived copy is not equivalent to verified authenticity.
  const currentYear=Number(day.slice(0,4)),year=completedYear(c),age=year&&year<=currentYear?currentYear-year:Infinity;
  const recency=age<=1?6:age<=3?5:age<=5?4:age<=10?2:Number.isFinite(age)?1:0;

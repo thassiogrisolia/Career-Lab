@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 1.9.0. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.0. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -79,3 +79,6 @@ V1.8.7: treinamentos sem certificação emitida também aparecem em Cursos e qua
 
 ## Compartilhamento temporário (V1.9.0)
 Veja [configuração e validação do compartilhamento](docs/profile-share.md). Projeto separado configurado; publicação das regras confirmada pelo proprietário. A verificação ao vivo permanece disponível no painel.
+
+## V2.0 — Portfólio acadêmico e científico
+Importe em Acadêmico o ZIP privado com `academic-portfolio.json` e PDFs conferidos por SHA-256. A graduação não entra nas horas de cursos. O currículo e a esfera mostram evidências acadêmicas e de pesquisa; o checklist e os documentos ficam no cofre. O link temporário continua limitado à projeção revisada do perfil. O envio de documentos ao recrutador exige regras adicionais de compartilhamento.

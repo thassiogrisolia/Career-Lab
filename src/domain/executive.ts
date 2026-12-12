@@ -1,5 +1,5 @@
 import type {State,Employment} from './types.ts';
-import {cvModel,courseLine} from './curriculum.ts';
+import {academicSkills} from './academicPortfolio.ts';import {cvModel,courseLine} from './curriculum.ts';
 import {careerPromotions,promotionLine,periodLabel,sortedEmployment,languageLine,uncertifiedTrainings,uncertifiedTrainingLine,trainingSkills} from './trajectory.ts';
 import {validity} from './courses.ts';
 export const cvTargets={
@@ -7,6 +7,7 @@ export const cvTargets={
  it:{label:'TI e infraestrutura',terms:['ti','tic','informatica','computacao','infraestrutura','redes','rede','vlan','switch','switches','linux','windows','servidor','servidores','storage','hardware','software','suporte','cisco','fibra','pabx','telefonia','seguranca da informacao','postgresql','citrix','firmware','dados','telecomunicacoes']},
  roads:{label:'Automação e concessões rodoviárias',terms:['automacao','rodovia','rodoviaria','rodoviarias','concessao','concessoes','its','cftv','lpr','plc','sensor','sensores','cancelas','balanca','pesagem','semaforos','monitoramento','trafego','pedagio','drenagem','operacao','infraestrutura rodoviaria']},
  admin:{label:'Gestão administrativa',terms:['administrativo','administrativa','administracao','gestao','lideranca','contratos','financeira','financeiro','faturamento','faturista','estoque','estoquista','logistica','fornecedores','excel','compliance','processos corporativos','planejamento','empreendedorismo','folha de pagamento']},
+ research:{label:'Dados e computação científica',terms:['dados','estatistica','matematica','computacao cientifica','benchmarking','desempenho','algoritmos','matrizes','rust','julia','python','elixir','pesquisa','visualizacao','metodologia','otimizacao','git']},
  teaching:{label:'Docência e carreira acadêmica',terms:['docencia','professor','professora','ensino','educacao','educativa','educacional','academica','academico','licenciatura','pesquisa','didatico','didatica','tcc','unemat','computacao','ministrado','ministrados','informatica profissionalizante']},
  dev:{label:'Desenvolvimento de sistemas',terms:['desenvolvimento','sistemas','programacao','programador','aplicativos','aplicacao','software','web','php','javascript','typescript','python','rust','julia','elixir','java','postgresql','mongodb','banco de dados','api','git','github','algoritmos','matrizes']}
 } as const;
@@ -45,8 +46,9 @@ export function executiveModel(s:State,target:CVTarget='general'){
  }else add('Experiência profissional',plain(chooseText(split(p.experience),target,5,220)));
  add('Resultados e realizações',plain(chooseText(split(p.achievements),target,3,160)));
  add('Projetos relevantes',plain(chooseText(split(p.projects),target,3,180)));
- add('Formação acadêmica',plain(split(p.education).slice(0,4).map(x=>shorten(x,180))));
- const skills=chooseText([...split(p.skills),...(p.historicalSkills||[]),...trainingSkills(s)],target,12,90);
+ add('Formação acadêmica',plain([...split(p.education).slice(0,4),...(s.academicPortfolio?[s.academicPortfolio.degree+' — '+s.academicPortfolio.institution+' — '+s.academicPortfolio.status]:[])].map(x=>shorten(x,180))));
+ if(s.academicPortfolio){const a=s.academicPortfolio;add('Pesquisa e conquista acadêmica',[{title:'TCC — '+a.grade+'/10',detail:a.date,lines:[a.title,a.demo],promotion:a.grade===10}]);}
+ const skills=chooseText([...split(p.skills),...(p.historicalSkills||[]),...trainingSkills(s),...academicSkills(s)],target,12,90);
  add('Competências',plain(skills.length?[skills.join(' · ')]:[]));
  const areas=chooseText(p.professionalAreas||[],target,5,120);add('Áreas de atuação',plain(areas.length?[areas.join(' · ')]:[]));
  add('Capacitações selecionadas',plain(selectedCourses.map(courseLine)));

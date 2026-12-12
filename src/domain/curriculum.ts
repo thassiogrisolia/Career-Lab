@@ -1,4 +1,4 @@
-import type {State,Course} from './types.ts';import {sortedEmployment,employmentLine,languageLine,uncertifiedTrainings,uncertifiedTrainingLine,trainingSkills} from './trajectory.ts';import {schoolEducationLines} from './school.ts';
+import type {State,Course} from './types.ts';import {sortedEmployment,employmentLine,languageLine,uncertifiedTrainings,uncertifiedTrainingLine,trainingSkills} from './trajectory.ts';import {academicSkills,distinctSkills} from './academicPortfolio.ts';import {schoolEducationLines} from './school.ts';
 import {counted,courseDuration,courseDate,dateBr,stats,safeLink} from './courses.ts';
 export type CVMode='complete'|'executive';
 export type CVSection={title:string;lines:string[]};
@@ -19,9 +19,9 @@ export function cvModel(s:State,mode:CVMode){
  {title:'Experiência profissional',lines:p.employment?.length?sortedEmployment(s).map(employmentLine):lines(p.experience)},
  {title:'Resultados e realizações',lines:lines(p.achievements)},
  {title:'Projetos em destaque',lines:lines(p.projects)},
- {title:'Formação acadêmica',lines:[...lines(p.education),...(mode==='complete'?schoolEducationLines(s):[])]},
+ {title:'Formação acadêmica',lines:[...lines(p.education),...(s.academicPortfolio?[s.academicPortfolio.degree+' — '+s.academicPortfolio.institution+' — '+s.academicPortfolio.status]:[]),...(mode==='complete'?schoolEducationLines(s):[])]},
  {title:'Treinamentos técnicos não certificados',lines:uncertifiedTrainings(s).map(uncertifiedTrainingLine)},
- {title:'Competências',lines:[...new Set([...lines(p.skills),...(p.historicalSkills||[]).filter(x=>x.trim()),...trainingSkills(s)])]},
+ {title:'Competências',lines:distinctSkills([...lines(p.skills),...(p.historicalSkills||[]).filter(x=>x.trim()),...trainingSkills(s),...academicSkills(s)])},
  {title:'Idiomas',lines:p.languageRecords?.length?p.languageRecords.map(languageLine):lines(p.languages)},
  {title:'Publicações e pesquisas',lines:lines(p.publications)},
  {title:'Voluntariado e atividades complementares',lines:lines(p.volunteering)},

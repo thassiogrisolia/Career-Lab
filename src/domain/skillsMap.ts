@@ -1,5 +1,8 @@
-import {normalized} from './review.ts';
+import {skillKey} from './academicPortfolio.ts';
 const groups=[
+ {id:'research',title:'Pesquisa e computação científica',description:'Algoritmos, experimentação e análise de desempenho.',pattern:/benchmark|computacao cientifica|metodologia cientifica|metodologia experimental|pesquisa|reprodutibilidade|complexidade|matriz|matrizes|algebra|calculo diferencial|matematica discreta|estatistica|probabilidade|compilador|gerenciamento de memoria|otimizacao de codigo/},
+ {id:'education',title:'Educação e comunicação',description:'Formação pedagógica, acessibilidade e comunicação técnica.',pattern:/didatica|educacao|educacional|pedagog|ensino|libras|acessibilidade|producao textual|ingles instrumental|comunicacao escrita|comunicacao tecnica/},
+ {id:'software',title:'Desenvolvimento de software',description:'Programação, engenharia, testes e interfaces.',pattern:/^c$|^c plus plus$|^c sharp$|^rust$|^julia$|^elixir$|^java$|^python$|^git$|github|algoritm|programacao|estrutura de dados|engenharia de software|projeto de software|qualidade de software|desenvolvimento web|interface homem|ux|testes|maquinas virtuais|orientacao a objetos/},
  {id:'infra',title:'Infraestrutura, redes e telecomunicações',description:'Conectividade, disponibilidade e sustentação de ambientes tecnológicos.',pattern:/fibra|optico|rede|vlan|switch|radiocomunicacao|telefo|pabx|cisco|intelbras|siemens|infraestrutura corporativa|citrix|wi fi|wireless|servidor|linux|windows|vpn|datacenter|hardware|periferico/},
  {id:'automation',title:'Automação e sistemas operacionais',description:'Integração entre tecnologia, equipamentos e processos de campo.',pattern:/automacao|pesagem|balanca|toledo|sensor|cancela|semaforo|camera|cftv|clp|plc|rodovi|pedagio|telemetria|redutor|redutores|controle de trafego|equipamento/},
  {id:'digital',title:'Sistemas, dados e transformação digital',description:'Soluções de software, informação e melhoria de processos.',pattern:/aplicativo|programa|desenvolvimento de software|banco de dados|postgres|sql|power bi|excel|analise de dados|software|inteligencia artificial|sistema|digital|dashboard/},
@@ -9,8 +12,8 @@ const groups=[
  {id:'other',title:'Competências complementares',description:'Outras experiências e conhecimentos registrados no perfil.',pattern:/$^/}
 ];
 export function groupSkills(values:string[]){
- const seen=new Set<string>();const unique=values.map(v=>v.trim()).filter(v=>{const k=normalized(v);if(!k||seen.has(k))return false;seen.add(k);return true});
+ const seen=new Set<string>();const unique=values.map(v=>v.trim()).filter(v=>{const k=skillKey(v);if(!k||seen.has(k))return false;seen.add(k);return true});
  const result=groups.map(g=>({id:g.id,title:g.title,description:g.description,skills:[] as string[]}));
- for(const v of unique){const k=normalized(v),i=groups.findIndex(g=>g.pattern.test(k));result[i<0?result.length-1:i].skills.push(v)}
+ for(const v of unique){const k=skillKey(v),i=groups.findIndex(g=>g.pattern.test(k));result[i<0?result.length-1:i].skills.push(v)}
  return result.filter(g=>g.skills.length);
 }

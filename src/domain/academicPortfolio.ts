@@ -4,7 +4,7 @@ export type AcademicSkill={label:string;english:string;evidence:string[];evidenc
 export type AcademicDocumentSpec={kind:string;file:string;sha256:string;label:string;status:string;shareable:boolean};
 export type AcademicComponent={area:string;period:string;code:string;name:string;hours:number;grade:string;status:string;notes:string};
 export type AcademicPortfolio={schema:1;revision?:string;components?:AcademicComponent[];degree:string;degreeEn:string;institution:string;status:string;statusEn:string;title:string;titleEn:string;date:string;grade:number;summary:string;summaryEn:string;demo:string;repository:string;skills:AcademicSkill[];documents:AcademicDocumentSpec[];checklist:{label:string;done:boolean}[]};
-export type ResearchPresentation=Omit<AcademicPortfolio,'schema'|'documents'|'checklist'|'revision'|'components'>;
+export type ResearchPresentation=Omit<AcademicPortfolio,'schema'|'documents'|'checklist'|'revision'|'components'|'repository'>;
 export function skillKey(value:string){return normalized(value.replace(/C\+\+/gi,'C plus plus').replace(/C#/gi,'C sharp'))}
 const safe=(v:unknown)=>typeof v==='string'&&v.length>0&&v.length<=2000;
 const https=(v:unknown)=>{try{return typeof v==='string'&&new URL(v).protocol==='https:'}catch{return false}};
@@ -23,8 +23,8 @@ export function academicSkills(s:State){return s.academicPortfolio?.skills.map(x
 export function distinctSkills(values:string[]){return [...new Map(values.filter(x=>x.trim()).map(x=>[skillKey(x),x])).values()]}
 export function researchPresentation(s:State):ResearchPresentation|undefined{
  const p=s.academicPortfolio;if(!p)return;
- const {degree,degreeEn,institution,status,statusEn,title,titleEn,date,grade,summary,summaryEn,demo,repository}=p;
- return {degree,degreeEn,institution,status,statusEn,title,titleEn,date,grade,summary,summaryEn,demo,repository,skills:p.skills.map(x=>({label:x.label,english:x.english,source:x.source,evidence:[...x.evidence]}))};
+ const {degree,degreeEn,institution,status,statusEn,title,titleEn,date,grade,summary,summaryEn,demo}=p;
+ return {degree,degreeEn,institution,status,statusEn,title,titleEn,date,grade,summary,summaryEn,demo,skills:p.skills.map(x=>({label:x.label,english:x.english,source:x.source,evidence:[...x.evidence]}))};
 }
 export function mergeAcademicPortfolio(s:State,p:AcademicPortfolio):State{
  const translations=new Map((s.profile.englishTranslations||[]).map(x=>[x.source,x.english]));

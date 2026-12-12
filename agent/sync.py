@@ -5,6 +5,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
 import windows_credentials as credentials
 import unicodedata
+from academic_portfolio import graduation_plan
 from local_library import safe_move, safe_child, valid_date
 from local_library import eligible, digest, plan, apply_plan, manifest_years, is_year, write_download, attendance, sync_preview, filename_year, TAUGHT, document_kind
 REPO="thassiogrisolia/Career-Lab-Data"
@@ -390,13 +391,21 @@ def safe_copy_move(root,p,year,h,alternate):
 def academic_sync(root,store,password,request):
     sha,salt,key,s=load_manifest(store,password)
     if request.get("manifestSha")!=sha:raise ValueError("Cadastro mudou; atualize os dados e solicite novamente")
-    folder=school_folder(root)
+    try:folder=school_folder(root)
+    except ValueError:
+        if not (root/'Graduacao_UNEMAT').is_dir():raise
+        folder=None
+    portfolio,graduation_new=graduation_plan(root,s,stable_bytes,safe_child,now)
     known={d["id"]:d for d in s.get("schoolDocs",[])}
     superseded={d["id"] for d in s.get("archivedSchoolDocs",[])}
     other={d["id"] for d in s["docs"]+s.get("excludedDocs",[])}
-    new=[];moves=[];errors=0
+    new=list(graduation_new);moves=[];errors=0
+    if portfolio:
+        for spec in portfolio['documents']:
+            if spec['sha256'] in known:verify_archived(store,key,known[spec['sha256']])
+        for _,_,d in graduation_new:known[d['id']]=d
     # Preflight the local school files and existing archived event links.
-    for p in sorted(folder.iterdir()):
+    for p in sorted(folder.iterdir()) if folder else []:
         if not safe_child(p) or not p.is_file() or p.suffix.lower()!=".pdf":continue
         try:
             level=school_level(p.name)
@@ -433,13 +442,21 @@ def academic_sync(root,store,password,request):
             existing_local=any(digest(f)==h for f in files(root) if f!=p and f.parent==root/year)
             moves.append((p,year,h,not exact or existing_local))
         except Exception as e:errors+=1;print("Evento pendente:",p.name,str(e))
-    if new:
+    if new or portfolio:
         for p,data,d in new:
             if digest(p)!=d["id"]:raise ValueError("Comprovante alterado após conferência")
             raw=store.read(d["path"])
             if not raw:store.put(d["path"],seal(key,data,d["path"]))
             verify_archived(store,key,d)
         s["schoolDocs"]=[*s.get("schoolDocs",[]),*(d for _,_,d in new)]
+        if portfolio:
+            s['academicPortfolio']=portfolio
+            translations={x['source']:x['english'] for x in s['profile'].get('englishTranslations',[])}
+            for skill in portfolio['skills']:
+                translations.setdefault(skill['label'],skill['english'])
+                for a,b in zip(skill.get('evidence',[]),skill.get('evidenceEn',[])):translations.setdefault(a,b)
+            translations.setdefault(portfolio['degree']+' — '+portfolio['institution']+' — '+portfolio['status'],portfolio['degreeEn']+' — '+portfolio['institution']+' — '+portfolio['statusEn'])
+            s['profile']['englishTranslations']=[dict(source=k,english=v) for k,v in translations.items()]
         sha=save_state(store,sha,salt,key,s)
     for p,year,h,alternate in moves:
         try:

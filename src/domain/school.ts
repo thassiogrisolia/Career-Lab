@@ -5,7 +5,7 @@ export const schoolLevels=['Ensino Fundamental','Ensino Médio'] as const;
 export type SchoolInput=Pick<SchoolDocument,'level'|'institution'|'completedOn'|'notes'>;
 export function schoolPath(id:string){if(!/^[a-f0-9]{64}$/.test(id))throw Error('Hash inválido.');return 'vault/school-documents/'+id+'.bin'}
 export function validateSchoolInput(input:SchoolInput){
- if(!schoolLevels.includes(input.level))throw Error('Selecione a etapa escolar.');
+ if(input.level!=='Graduação'&&!schoolLevels.some(l=>l===input.level))throw Error('Selecione a etapa escolar.');
  if(input.completedOn&&(!validDate(input.completedOn)||input.completedOn>today()))throw Error('Data de conclusão inválida.');
 }
 export function schoolDuplicate(s:State,id:string){return (s.schoolDocs||[]).some(d=>d.id===id)}

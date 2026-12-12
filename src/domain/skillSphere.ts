@@ -1,11 +1,33 @@
 import {groupSkills} from './skillsMap.ts';
-import {normalized} from './review.ts';
+import {skillKey} from './academicPortfolio.ts';
 export type SphereNode={id:string;label:string;group:string;groupTitle:string;x:number;y:number;z:number};
 export type SphereEdge={a:string;b:string;reason:string;type:'application'|'affinity'};
 const relations:[RegExp,RegExp,string][]=[
+ [/compliance|etica|lgpd|protecao de dados/,/seguranca da informacao|gestao de risco|auditoria|governanca|documentacao/,'Governança, conformidade e segurança'],
+ [/seguranca do trabalho|primeiros socorros|nr 10|nr 35|brigada/,/gestao de risco|seguranca operacional|eletricidade|manutencao|infraestrutura/,'Prevenção e segurança operacional'],
+ [/excel|planilha|power bi/,/indicador|dados|financeir|estoque|dashboard|estatistica/,'Informação e indicadores de gestão'],
+ [/atendimento ao usuario|suporte tecnico|help desk/,/comunicacao|treinamento|incidente|service desk|manutencao/,'Atendimento, resolução e orientação técnica'],
+ [/lideranca|gestao de pessoas|trabalho em equipe|coordenacao/,/comunicacao|planejamento|treinamento|gestao de projeto/,'Coordenação de pessoas e projetos'],
+ [/gestao de projeto|planejamento/,/orcamento|gestao de risco|documentacao|auditoria|indicadores/,'Planejamento, controle e acompanhamento'],
+ [/eletricidade|eletronica|eletrotecnica/,/automacao|sensor|plc|clp|equipamento|manutencao/,'Integração elétrica e automação'],
+ [/cftv|camera|nvr|controle de acesso/,/rede|monitoramento|seguranca|infraestrutura/,'Segurança eletrônica e conectividade'],
+ [/idiomas|ingles instrumental|libras|acessibilidade/,/comunicacao|ensino|documentacao|didatica/,'Comunicação e acessibilidade'],
+ [/^rust$|^c$|^c plus plus$|^julia$|^java$|^python$|^elixir$/, /algoritm|benchmark|complexidade|programacao|desempenho/,'Implementação e avaliação de algoritmos'],
+ [/^rust$|^c$|^c plus plus$|^julia$/, /memoria|compilador|otimizacao/,'Compilação, otimização e memória'],
+ [/^elixir$|programacao funcional/,/beam|maquinas virtuais|modelos de execucao/,'Modelos de execução e programação funcional'],
+ [/matematica discreta|logica|algebra|calculo diferencial/,/algoritm|matriz|matrizes|computacao cientifica/,'Fundamentos matemáticos da computação'],
+ [/estatistica|probabilidade|analise de dados/,/benchmark|desempenho|visualizacao|indicador|pesquisa/,'Análise e interpretação de evidências'],
+ [/metodologia cientifica|metodologia experimental|pesquisa|reprodutibilidade/,/benchmark|testes|validacao|git|documentacao|comunicacao tecnica/,'Método, validação e rastreabilidade'],
+ [/programacao|desenvolvimento web|software|algoritm/,/estrutura de dados|banco de dados|orientacao a objetos|testes|interface homem|ux/,'Desenvolvimento e qualidade de sistemas'],
+ [/interface homem|ux|desenvolvimento web/,/dashboard|visualizacao|acessibilidade|comunicacao tecnica/,'Interfaces e visualização de informação'],
+ [/didatica|ensino|educacao|pedagog/,/treinamento|comunicacao|planejamento|libras|acessibilidade/,'Aprendizagem, comunicação e inclusão'],
+ [/ingles instrumental|producao textual|comunicacao escrita/,/documentacao|pesquisa|comunicacao tecnica/,'Leitura e produção de documentação técnica'],
+ [/matematica comercial|matematica financeira/,/orcamento|financeir|gestao de projeto|custo/,'Análise financeira e planejamento'],
+ [/arquitetura de computadores|sistemas operacionais|linux|wsl/,/memoria|hardware|servidor|virtualizacao|rede/,'Arquitetura e operação de ambientes computacionais'],
+ [/git|github/,/software|programacao|reprodutibilidade|desenvolvimento|automacao de testes/,'Versionamento e rastreabilidade de software'],
  [/fibra optica/,/anel optico/,'Topologia e conectividade óptica'],
  [/radiocomunicacao/,/rede|telefo|telecomunicacao|infraestrutura/,'Comunicação operacional e conectividade'],
- [/sat|plc|controle de trafego/,/redutores|sensor|monitoramento|automacao/,'Integração temática de sistemas rodoviários e automação'],
+ [/\bsat\b|\bplc\b|controle de trafego/,/redutores|sensor|monitoramento|automacao/,'Integração temática de sistemas rodoviários e automação'],
  [/pabx|telefonia/,/telefonia ip|cisco|intelbras|siemens/,'Integração de telecomunicações'],
  [/pesagem|balanca/,/balanca|toledo|sensor/,'Instrumentação e automação de pesagem'],
  [/sensor|cancela/,/semaforo|camera|clp|plc|automacao/,'Integração de dispositivos de campo'],
@@ -25,7 +47,7 @@ export function buildSkillSphere(skills:string[]){
  const flat:{label:string;group:string;groupTitle:string}[]=[];
  for(let i=0;i<Math.max(0,...groups.map(g=>g.skills.length));i++)for(const g of groups)if(g.skills[i])flat.push({label:g.skills[i],group:g.id,groupTitle:g.title});
  const golden=Math.PI*(3-Math.sqrt(5));
- const nodes:SphereNode[]=flat.map((v,i)=>{const y=1-2*(i+.5)/flat.length,r=Math.sqrt(Math.max(0,1-y*y)),theta=i*golden;return {...v,id:normalized(v.label),x:r*Math.cos(theta),y,z:r*Math.sin(theta)}});
+ const nodes:SphereNode[]=flat.map((v,i)=>{const y=1-2*(i+.5)/flat.length,r=Math.sqrt(Math.max(0,1-y*y)),theta=i*golden;return {...v,id:skillKey(v.label),x:r*Math.cos(theta),y,z:r*Math.sin(theta)}});
  const edges:SphereEdge[]=[];const keys=new Set<string>();
  const add=(a:SphereNode,b:SphereNode,reason:string,type:SphereEdge['type'])=>{if(a.id===b.id)return;const k=[a.id,b.id].sort().join('|');if(keys.has(k))return;keys.add(k);edges.push({a:a.id,b:b.id,reason,type})};
  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
@@ -33,11 +55,12 @@ export function buildSkillSphere(skills:string[]){
   const match=relations.find(([p,q])=>(p.test(a.id)&&q.test(b.id))||(p.test(b.id)&&q.test(a.id)));
   if(match)add(a,b,match[2],'application');
  }
- // Sparse intra-domain links: nearest peers, not a fully connected clique.
- for(const a of nodes){if(a.group==='other')continue;const candidates=nodes.filter(b=>b.id!==a.id&&b.group===a.group).sort((b,c)=>dist(a,b)-dist(a,c));if(candidates[0])add(a,candidates[0],'Afinidade de área: '+a.groupTitle,'affinity')}
+ // Semantic links first; domain affinity is weaker. Do not force unrelated nodes together.
+ const tokens=(s:string)=>new Set(s.split(' ').filter(t=>t.length>3&&!['para','pela','pelo','sistemas','gestao','tecnico','tecnica','profissional'].includes(t)));
+ for(const a of nodes){const at=tokens(a.id);const candidates=nodes.filter(b=>b.id!==a.id).map(b=>({b,score:[...tokens(b.id)].filter(x=>at.has(x)).length})).filter(x=>x.score>0).sort((b,c)=>c.score-b.score||b.b.id.localeCompare(c.b.id));for(const x of candidates.slice(0,2))add(a,x.b,'Vocabulário técnico em comum','affinity');
+ if(a.group!=='other'&&!edges.some(e=>e.a===a.id||e.b===a.id)){const peer=nodes.filter(b=>b.id!==a.id&&b.group===a.group).sort((b,c)=>b.id.localeCompare(c.id))[0];if(peer)add(a,peer,'Afinidade de área: '+a.groupTitle,'affinity')}}
  return {nodes,edges,groups:groups.map(g=>({id:g.id,title:g.title}))};
 }
-function dist(a:SphereNode,b:SphereNode){return (a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2}
 export function projectNode(n:SphereNode,yaw:number,pitch:number){
  const x=n.x*Math.cos(yaw)+n.z*Math.sin(yaw),z=-n.x*Math.sin(yaw)+n.z*Math.cos(yaw);
  const y=n.y*Math.cos(pitch)-z*Math.sin(pitch),depth=n.y*Math.sin(pitch)+z*Math.cos(pitch);

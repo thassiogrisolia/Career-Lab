@@ -15,3 +15,6 @@ O agente não é necessário para acessar o site ou enviar certificados pelo cel
 - Definitivo: mesmo comando com `--apply`. Revise o plano e digite ORGANIZAR. Nunca sobrescreve destinos. Arquivos com data incerta ou conflito ficam para revisão. O relatório JSONL é gravado na raiz. Usa hard link exclusivo e verifica SHA-256 antes de remover o nome antigo; se o sistema de arquivos não suportar, mantém o original.
 - Sincronização bidirecional: `py agent/sync.py --root "C:\caminho\~TREINAMENTOS" --watch --download`. Enquanto o agente estiver aberto, recebe os documentos novos do cofre e os coloca na pasta anual, inclusive envios do celular. Nomes conflitantes ganham sufixo de hash. Arquivos idênticos não são duplicados; anos desconhecidos ficam para revisão. Nunca percorre subpastas não anuais.
 - Não combine a organização com sincronismo: execute o ensaio e a organização separadamente.
+
+## Portfólio acadêmico V2.0
+Extraia o ZIP acadêmico fornecido ao proprietário em `~TREINAMENTOS/Graduacao_UNEMAT` ou importe o ZIP na interface. Para o agente, o arquivo `academic-portfolio.json` fica diretamente nessa pasta. Atualize o código do agente e use o botão de sincronismo acadêmico. Os PDFs são identificados pelo SHA-256, mesmo com nomes diferentes, e arquivados sem mover originais. A importação não cria cursos ou horas.

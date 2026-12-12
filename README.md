@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.3. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.4. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -93,3 +93,5 @@ V2.0.1: destaque acadêmico compacto, com a mesma classe visual das promoções 
 V2.0.2: botão compacto para apresentação interativa; link direto ao código-fonte removido do cartão e de novas projeções compartilhadas, sem alterar o repositório do projeto nem os dados privados.
 
 V2.0.3 — Relevância das capacitações: ordem fixa de categorias prioriza formação acadêmica/científica, gestão/liderança e TIC/dados. Dentro das áreas, usa aderência (40), aplicação (25), evidência (15), atualidade/validade (10) e carga (10). A pontuação detalhada é exclusiva da consulta privada, não é enviada aos recrutadores. Novos snapshots e Word completo recebem a ordem calculada; snapshots anteriores preservam a ordem interna dos cursos, com categorias reordenadas na visualização. Todos os registros e totais são preservados.
+
+V2.0.4 — Integridade de carga horária: zero contábil legado é exibido como CH não informada quando não há duração positiva declarada. Horas-aula documentadas não são convertidas automaticamente. Painel, gráficos, filtro de cursos, auditoria, currículo PT/EN, impressão e exportações distinguem dados ausentes; a ficha registra fonte e histórico privado das correções de CH. Nenhuma migração estima durações, modifica certificados ou altera os totais existentes. As correções manuais exigem salvar o cofre.

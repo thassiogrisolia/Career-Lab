@@ -27,7 +27,7 @@ return <div className={'app '+theme}><header><div className="brand"><img src="./
 {(tab==='Cursos'||tab==='Vencimentos')&&<CourseList key={tab+filterKey} initialFilter={courseFilter} initialCourseId={initialCourse} confirmRh={(c,date)=>void confirmRh(c,date)} busy={busy} state={state} change={change} showDoc={Doc} onlyExpiry={tab==='Vencimentos'}/>}
 {tab==='Certificados'&&<Organization key={'organization'+filterKey} onlyArchive={courseFilter===ARCHIVE_ACTION_FILTER} state={state} busy={busy} approve={ids=>void requestAgent('approve',ids)} editCourse={id=>{InitialCourse(id);CourseFilter('');FilterKey(k=>k+1);navigate('Cursos')}}/>}
 {tab==='Certificados'&&<CertificateUpload state={state} submit={upload} showDoc={Doc}/>}
-{(tab==='Certificados'||tab==='Auditoria')&&<CertificateList key={tab+filterKey} onlyArchive={courseFilter===ARCHIVE_ACTION_FILTER} state={state} change={change} showDoc={Doc} audit={tab==='Auditoria'} confirmRh={(c,date)=>void confirmRh(c,date)} busy={busy}/>}
+{(tab==='Certificados'||tab==='Auditoria')&&<CertificateList key={tab+filterKey} onlyArchive={courseFilter===ARCHIVE_ACTION_FILTER} state={state} change={change} showDoc={Doc} audit={tab==='Auditoria'} editCourse={id=>{InitialCourse(id);CourseFilter('');FilterKey(k=>k+1);navigate('Cursos')}} confirmRh={(c,date)=>void confirmRh(c,date)} busy={busy}/>}
 {tab==='Radar'&&<Radar key={tab} state={state} change={change}/>}
 {tab==='Acadêmico'&&<Academic key={'academic'+filterKey} initialFilter={courseFilter} state={state} change={change} submit={submitSchool} showDoc={Doc} busy={busy} syncAcademic={()=>void requestAgent('academic')} importPackage={importPackage}/>}
 {tab==='Agenda'&&<Agenda state={state} change={change}/>}

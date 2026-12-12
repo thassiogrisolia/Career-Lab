@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.1. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.2. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -89,3 +89,5 @@ As regras `firestore.rules` incluem anexos subordinados ao link temporário. Pre
 A homologação de anexos é separada da homologação de links de texto. A geração com documentos só é habilitada após o teste fictício na sessão corrente. Não substitua as regras ativas por um UID fictício.
 
 V2.0.1: destaque acadêmico compacto, com a mesma classe visual das promoções profissionais; sem alteração de dados ou permissões.
+
+V2.0.2: botão compacto para apresentação interativa; link direto ao código-fonte removido do cartão e de novas projeções compartilhadas, sem alterar o repositório do projeto nem os dados privados.

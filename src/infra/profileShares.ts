@@ -77,7 +77,7 @@ export async function readShare(token:string,signal?:AbortSignal):Promise<{profi
 export function shareLink(token:string){const u=new URL(window.location.href);u.search='';u.hash='share='+token;return u.href;}
 
 /** Live test uses only a synthetic profile; validates HTTP permissions rather than client-side expiry. */
-export async function testShareSecurity(idToken:string,progress:(message:string)=>void):Promise<void>{
+export async function testShareSecurity(idToken:string,progress:(message:string)=>void,includeAttachments=false):Promise<void>{
  if(!idToken)throw Error('Autentique-se como proprietário.');
  const tokens=[newShareToken(),newShareToken(),newShareToken()];
  const [active,expiring,unauthorized]=tokens;
@@ -97,25 +97,25 @@ export async function testShareSecurity(idToken:string,progress:(message:string)
   const anonymousWrite=await call(url('',{documentId:unauthorized}),'POST',undefined,body(future));if(anonymousWrite.ok)created.push(unauthorized);await must(anonymousWrite,deny,'Criação anônima');
   await must(await call(url('/'+active),'PATCH',undefined,body(future)),deny,'Alteração anônima');
   await must(await call(url('/'+active),'DELETE'),deny,'Exclusão anônima');
-  progress('Verificando anexos fictícios e bloqueio de listagem…');
   const attachment=url('/'+active+'/attachments/doc0-0');
+  if(includeAttachments){progress('Verificando anexos fictícios e bloqueio de listagem…');
   await must(await call(url('/'+active+'/attachments',{documentId:'doc0-0'}),'POST',idToken,{fields:{data:{stringValue:'dGVzdGU='}}}),[200,201],'Criação de anexo fictício');
   await must(await call(attachment),[200],'Leitura de anexo autorizado');
   await must(await call(url('/'+active+'/attachments')),deny,'Listagem anônima de anexos');
-  await must(await call(attachment,'PATCH',undefined,{fields:{data:{stringValue:'dGVzdGU='}}}),deny,'Escrita anônima de anexo');
+  await must(await call(attachment,'PATCH',undefined,{fields:{data:{stringValue:'dGVzdGU='}}}),deny,'Escrita anônima de anexo');}
   progress('Verificando revogação pelo proprietário…');
   await revokeShare(active,idToken);
   await must(await call(url('/'+active)),unavailable,'Leitura após revogação');
-  await must(await call(attachment),unavailable,'Anexo após revogação');
+  if(includeAttachments)await must(await call(attachment),unavailable,'Anexo após revogação');
   progress('Verificando expiração pelo servidor com um link fictício curto…');
   const expiresAt=new Date(Date.now()+20000).toISOString();
   await must(await call(url('',{documentId:expiring}),'POST',idToken,body(expiresAt)),[200,201],'Criação com prazo curto');created.push(expiring);
   await must(await call(url('/'+expiring)),[200],'Leitura antes da expiração');
-  await must(await call(url('/'+expiring+'/attachments',{documentId:'doc0-0'}),'POST',idToken,{fields:{data:{stringValue:'dGVzdGU='}}}),[200,201],'Anexo com prazo curto');
-  await must(await call(url('/'+expiring+'/attachments/doc0-0')),[200],'Anexo antes da expiração');
+  if(includeAttachments){await must(await call(url('/'+expiring+'/attachments',{documentId:'doc0-0'}),'POST',idToken,{fields:{data:{stringValue:'dGVzdGU='}}}),[200,201],'Anexo com prazo curto');
+  await must(await call(url('/'+expiring+'/attachments/doc0-0')),[200],'Anexo antes da expiração');}
   await new Promise(resolve=>setTimeout(resolve,Math.max(0,Date.parse(expiresAt)-Date.now()+2500)));
   await must(await call(url('/'+expiring)),deny,'Leitura após expiração pelo servidor');
-  await must(await call(url('/'+expiring+'/attachments/doc0-0')),deny,'Anexo após expiração pelo servidor');
+  if(includeAttachments)await must(await call(url('/'+expiring+'/attachments/doc0-0')),deny,'Anexo após expiração pelo servidor');
   await must(await call(url('/'+expiring),'GET',idToken),[200],'Confirmação de que o documento expirado ainda existe');
  }finally{
   for(const token of created){try{await call(url('/'+token),'DELETE',idToken);}catch{/* Owner can remove synthetic documents from managed links if network is unavailable. */}}

@@ -85,3 +85,5 @@ Importe em Acadêmico o ZIP privado com `academic-portfolio.json` e PDFs conferi
 
 ### Compartilhamento de anexos
 As regras `firestore.rules` incluem anexos subordinados ao link temporário. Preserve o UID real do proprietário na implantação: o arquivo do repositório usa um marcador, não deve ser publicado sem substituição. Execute a homologação com dados fictícios em Currículo → Compartilhar perfil → Testar segurança. Até confirmar, não envie anexos reais. A ata é pré-selecionada; outros documentos são opcionais, histórico oficial nunca é candidato. A revogação/expiração bloqueia consultas novas inclusive se a limpeza dos fragmentos falhar; cópias já baixadas não podem ser revogadas. Excluir os links expirados remove os fragmentos; não existe TTL automático para subcoleções.
+
+A homologação de anexos é separada da homologação de links de texto. A geração com documentos só é habilitada após o teste fictício na sessão corrente. Não substitua as regras ativas por um UID fictício.

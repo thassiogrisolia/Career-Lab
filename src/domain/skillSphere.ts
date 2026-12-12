@@ -3,6 +3,15 @@ import {skillKey} from './academicPortfolio.ts';
 export type SphereNode={id:string;label:string;group:string;groupTitle:string;x:number;y:number;z:number};
 export type SphereEdge={a:string;b:string;reason:string;type:'application'|'affinity'};
 const relations:[RegExp,RegExp,string][]=[
+ [/compliance|etica|lgpd|protecao de dados/,/seguranca da informacao|gestao de risco|auditoria|governanca|documentacao/,'Governança, conformidade e segurança'],
+ [/seguranca do trabalho|primeiros socorros|nr 10|nr 35|brigada/,/gestao de risco|seguranca operacional|eletricidade|manutencao|infraestrutura/,'Prevenção e segurança operacional'],
+ [/excel|planilha|power bi/,/indicador|dados|financeir|estoque|dashboard|estatistica/,'Informação e indicadores de gestão'],
+ [/atendimento ao usuario|suporte tecnico|help desk/,/comunicacao|treinamento|incidente|service desk|manutencao/,'Atendimento, resolução e orientação técnica'],
+ [/lideranca|gestao de pessoas|trabalho em equipe|coordenacao/,/comunicacao|planejamento|treinamento|gestao de projeto/,'Coordenação de pessoas e projetos'],
+ [/gestao de projeto|planejamento/,/orcamento|gestao de risco|documentacao|auditoria|indicadores/,'Planejamento, controle e acompanhamento'],
+ [/eletricidade|eletronica|eletrotecnica/,/automacao|sensor|plc|clp|equipamento|manutencao/,'Integração elétrica e automação'],
+ [/cftv|camera|nvr|controle de acesso/,/rede|monitoramento|seguranca|infraestrutura/,'Segurança eletrônica e conectividade'],
+ [/idiomas|ingles instrumental|libras|acessibilidade/,/comunicacao|ensino|documentacao|didatica/,'Comunicação e acessibilidade'],
  [/^rust$|^c$|^c plus plus$|^julia$|^java$|^python$|^elixir$/, /algoritm|benchmark|complexidade|programacao|desempenho/,'Implementação e avaliação de algoritmos'],
  [/^rust$|^c$|^c plus plus$|^julia$/, /memoria|compilador|otimizacao/,'Compilação, otimização e memória'],
  [/^elixir$|programacao funcional/,/beam|maquinas virtuais|modelos de execucao/,'Modelos de execução e programação funcional'],

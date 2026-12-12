@@ -2,6 +2,15 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Governança, conformidade e segurança":"Governance, compliance and security",
+"Prevenção e segurança operacional":"Prevention and operational safety",
+"Informação e indicadores de gestão":"Management information and indicators",
+"Atendimento, resolução e orientação técnica":"Support, resolution and technical guidance",
+"Coordenação de pessoas e projetos":"People and project coordination",
+"Planejamento, controle e acompanhamento":"Planning, control and follow-up",
+"Integração elétrica e automação":"Electrical integration and automation",
+"Segurança eletrônica e conectividade":"Electronic security and connectivity",
+"Comunicação e acessibilidade":"Communication and accessibility",
 "Pesquisa e computação científica":"Research and scientific computing",
 "Algoritmos, experimentação e análise de desempenho.":"Algorithms, experimentation and performance analysis.",
 "Educação e comunicação":"Education and communication",

@@ -10,6 +10,8 @@ def graduation_plan(root, state, stable_bytes, safe_child, now):
     if metadata.stat().st_size>500000:raise ValueError("Inventário muito grande")
     p=json.loads(metadata.read_text(encoding="utf-8-sig"))
     if p.get("schema")!=1 or not isinstance(p.get("documents"),list) or len(p["documents"])>30 or not isinstance(p.get("skills"),list) or not isinstance(p.get("checklist"),list):raise ValueError("Inventário acadêmico inválido")
+    old=state.get('academicPortfolio') or {}
+    if old.get('revision') and p.get('revision','')<old['revision']:raise ValueError('Pacote anterior à revisão já arquivada')
     required=("degree","degreeEn","institution","status","statusEn","title","titleEn","date","grade","summary","summaryEn","demo","repository")
     if any(k not in p for k in required):raise ValueError("Metadados incompletos")
     known={d["id"]:d for d in state.get("schoolDocs",[])}

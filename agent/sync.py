@@ -452,7 +452,10 @@ def academic_sync(root,store,password,request):
         if portfolio:
             s['academicPortfolio']=portfolio
             translations={x['source']:x['english'] for x in s['profile'].get('englishTranslations',[])}
-            for skill in portfolio['skills']:translations.setdefault(skill['label'],skill['english'])
+            for skill in portfolio['skills']:
+                translations.setdefault(skill['label'],skill['english'])
+                for a,b in zip(skill.get('evidence',[]),skill.get('evidenceEn',[])):translations.setdefault(a,b)
+            translations.setdefault(portfolio['degree']+' — '+portfolio['institution']+' — '+portfolio['status'],portfolio['degreeEn']+' — '+portfolio['institution']+' — '+portfolio['statusEn'])
             s['profile']['englishTranslations']=[dict(source=k,english=v) for k,v in translations.items()]
         sha=save_state(store,sha,salt,key,s)
     for p,year,h,alternate in moves:

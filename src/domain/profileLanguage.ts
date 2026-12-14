@@ -2,6 +2,13 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Procedimentos de contratação pública":"Public procurement procedures",
+"Conformidade e rastreabilidade nas contratações":"Procurement compliance and traceability",
+"Planejamento e aplicação de recursos nas compras públicas":"Planning and allocation of public procurement resources",
+"Processos de seleção de fornecedores e negociação":"Supplier selection and negotiation processes",
+"Licitações e contratos administrativos":"Public procurement and administrative contracts",
+"Pregão presencial e eletrônico":"In-person and electronic procurement auctions",
+"Compras públicas":"Public procurement",
 "Governança, conformidade e segurança":"Governance, compliance and security",
 "Prevenção e segurança operacional":"Prevention and operational safety",
 "Informação e indicadores de gestão":"Management information and indicators",

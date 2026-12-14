@@ -3,6 +3,10 @@ import {skillKey} from './academicPortfolio.ts';
 export type SphereNode={id:string;label:string;group:string;groupTitle:string;x:number;y:number;z:number};
 export type SphereEdge={a:string;b:string;reason:string;type:'application'|'affinity'};
 const relations:[RegExp,RegExp,string][]=[
+ [/licitac|pregao|compras publicas/,/contratos administrativos|gestao de contratos|compras publicas|pregao|licitac/,'Procedimentos de contratação pública'],
+ [/licitac|pregao|compras publicas|contratos administrativos/,/compliance|etica|auditoria|governanca|documentacao|gestao de risco/,'Conformidade e rastreabilidade nas contratações'],
+ [/licitac|pregao|compras publicas|contratos administrativos/,/orcamento|planejamento|estoque|logistica|gestao financeira/,'Planejamento e aplicação de recursos nas compras públicas'],
+ [/pregao|licitac|compras publicas/,/negociacao|fornecedor/,'Processos de seleção de fornecedores e negociação'],
  [/compliance|etica|lgpd|protecao de dados/,/seguranca da informacao|gestao de risco|auditoria|governanca|documentacao/,'Governança, conformidade e segurança'],
  [/seguranca do trabalho|primeiros socorros|nr 10|nr 35|brigada/,/gestao de risco|seguranca operacional|eletricidade|manutencao|infraestrutura/,'Prevenção e segurança operacional'],
  [/excel|planilha|power bi/,/indicador|dados|financeir|estoque|dashboard|estatistica/,'Informação e indicadores de gestão'],

@@ -8,7 +8,7 @@ const groups=[
  {id:'digital',title:'Sistemas, dados e transformação digital',description:'Soluções de software, informação e melhoria de processos.',pattern:/aplicativo|programa|desenvolvimento de software|banco de dados|postgres|sql|power bi|excel|analise de dados|software|inteligencia artificial|sistema|digital|dashboard/},
  {id:'service',title:'Operações de TI e gestão de serviços',description:'Continuidade, atendimento técnico e qualidade operacional.',pattern:/suporte|help desk|service desk|incidente|chamado|manutencao|monitoramento|seguranca da informacao|backup|contingencia|sla|itil/},
  {id:'strategy',title:'Gestão, estratégia e liderança',description:'Planejamento, coordenação e gestão orientada a resultados.',pattern:/lider|planejamento|gestao de ti|gestao de projeto|projeto|estrateg|equipe|comunicacao|negociacao|gestao de pessoas|coordena|gestao de risco/},
- {id:'business',title:'Gestão administrativa e negócios',description:'Controles corporativos, recursos e processos de negócio.',pattern:/financeir|faturamento|estoque|logistica|compras|contrato|administr|contabil|orcamento|vendas|atendimento|processo/},
+ {id:'business',title:'Gestão administrativa e negócios',description:'Controles corporativos, recursos e processos de negócio.',pattern:/financeir|faturamento|estoque|logistica|compras|contrato|licitac|pregao|administr|contabil|orcamento|vendas|atendimento|processo/},
  {id:'other',title:'Competências complementares',description:'Outras experiências e conhecimentos registrados no perfil.',pattern:/$^/}
 ];
 export function groupSkills(values:string[]){

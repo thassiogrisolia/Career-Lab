@@ -50,7 +50,7 @@ def classify(r):
     if "educacao ambiental" in v:return "Meio ambiente"
     if "propriedade intelectual" in v or "legislacao trabalhista" in v:return "Ética e compliance"
     if "convivencia e fortalecimento" in v:return "Responsabilidade social"
-    if "gestao de contratos" in v:return "Processos corporativos"
+    if any(x in v for x in ("gestao de contratos","licitacoes","pregao","compras publicas","contratos administrativos")):return "Processos corporativos"
     if "empreendedorismo" in v:return "Gestão e liderança"
     if any(x in v for x in ("intel","computacao","informatica","cftv","tecnologia","storage","gestao de ti","obra modelo","computadores","certificacao digital")):return "TIC e dados"
     return "A classificar"

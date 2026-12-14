@@ -7,3 +7,21 @@ test('technical terms and translation batch validation',()=>{assert.equal(profil
 
 import {translationReviewed} from '../src/domain/profileLanguage.ts';
 test('untranslated compounds remain pending and glossary covers common professional terms',()=>{assert.equal(profileText('Controle de acesso','en'),'Access control');assert.equal(profileText('Técnico em Automação e TI','en'),'IT and Automation Technician');assert.equal(profileText('Conduta Ética no Ambiente de Trabalho','en'),'Ethical conduct in the workplace');assert.equal(translationReviewed('Latim — Seis meses de estudos · Instituição não revisada'),false);assert.equal(translationReviewed('Latim — Seis meses de estudos'),true);assert.equal(translationReviewed('texto privado',[{source:'texto privado',english:'private text'}]),true);assert.equal(translationReviewed('1h 00min'),true);});
+
+import {groupSkills} from '../src/domain/skillsMap.ts';
+import {buildSkillSphere} from '../src/domain/skillSphere.ts';
+test('public procurement groups and application links are bilingual, without duplicate nodes',()=>{
+ const procurement=['Licitações e contratos administrativos','Pregão presencial e eletrônico','Compras públicas'];
+ const skills=[...procurement,'Compras públicas','Gestão de fornecedores','Auditoria','Orçamento','Python'];
+ const business=groupSkills(skills).find(g=>g.id==='business');
+ for(const name of procurement)assert.ok(business.skills.includes(name));
+ const graph=buildSkillSphere(skills);
+ assert.equal(graph.nodes.length,7);
+ const edge=(a,b)=>graph.edges.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a));
+ const id='compras publicas';
+ for(const [other,reason] of [['pregao presencial e eletronico','Procedimentos de contratação pública'],['auditoria','Conformidade e rastreabilidade nas contratações'],['orcamento','Planejamento e aplicação de recursos nas compras públicas'],['gestao de fornecedores','Processos de seleção de fornecedores e negociação']]){
+  assert.equal(edge(id,other)?.type,'application');assert.equal(edge(id,other)?.reason,reason);assert.notEqual(profileText(reason,'en'),reason);
+ }
+ assert.equal(edge(id,'python'),undefined);
+ for(const label of procurement)assert.notEqual(profileText(label,'en'),label);
+});

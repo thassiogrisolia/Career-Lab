@@ -350,8 +350,18 @@ def school_level(name):
 def verify_archived(store,key,d):
     h=d.get("id","");path=d.get("path","")
     if not re.fullmatch(r"[a-f0-9]{64}",h) or not re.fullmatch(r"vault/(?:documents/\d{4}|school-documents)/"+h+r"\.bin",path):raise ValueError("Arquivo arquivado inválido")
-    raw=store.read(path)
-    if not raw or hashlib.sha256(open_seal(key,raw[1],path)).hexdigest()!=h:raise ValueError("Original remoto não confirmado")
+    # GitHub may briefly return 404 immediately after a successful write.
+    # Retry only absence, never ignore an authentication or integrity error.
+    for attempt,delay in enumerate((0,2,4,8,12,20),1):
+        if delay:
+            print(f"Leitura remota indisponível; tentativa {attempt}/6.",flush=True)
+            time.sleep(delay)
+        raw=store.read(path)
+        if raw is None:continue
+        if hashlib.sha256(open_seal(key,raw[1],path)).hexdigest()!=h:
+            raise ValueError("Integridade do original remoto divergente")
+        return
+    raise ValueError("Original remoto não confirmado após seis tentativas")
 
 def event_match(s,p):
     # Only explicitly named front/back copies, with a unique year and exact normalized event name.

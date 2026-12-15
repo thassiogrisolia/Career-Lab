@@ -2,6 +2,21 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"IHM para Iniciantes":"HMI for Beginners",
+"CLP para Iniciantes":"PLC for Beginners",
+"Interface homem-máquina (IHM)":"Human-machine interface (HMI)",
+"Criação de telas de IHM":"HMI screen creation",
+"Registro de dados (Data Logging)":"Data logging",
+"Portas e protocolos de comunicação industrial":"Industrial communication ports and protocols",
+"CLPs compactos e modulares":"Compact and modular PLCs",
+"Entradas e saídas digitais e analógicas (CLP)":"PLC digital and analog inputs and outputs",
+"CLP":"PLC",
+"Programação de CLP":"PLC programming",
+"GX Works3 (CLP)":"GX Works3 (PLC)",
+"Programação Ladder":"Ladder programming",
+"Simulação de CLP":"PLC simulation",
+"Diagnóstico de CLP":"PLC diagnostics",
+"Programação em texto estruturado (ST)":"Structured Text (ST) programming",
 "Integração entre controle industrial e interface de operação":"Integration of industrial control and operator interfaces",
 "Visualização operacional e registro de dados":"Operational visualization and data logging",
 "Programação, instrumentação e diagnóstico de controladores":"Controller programming, instrumentation and diagnostics",

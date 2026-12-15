@@ -38,3 +38,10 @@ test('industrial interface and controller skills stay in automation and connect 
  }
  assert.equal(edge(ihm,'python'),undefined);
 });
+
+test('controller programming and structured text remain in the automation group',()=>{
+ const graph=buildSkillSphere(['CLP','Programação Ladder','Programação em texto estruturado (ST)','GX Works3 (CLP)','Python']);
+ for(const n of graph.nodes.filter(n=>n.id!=='python'))assert.equal(n.group,'automation');
+ assert.ok(graph.edges.some(e=>[e.a,e.b].includes('clp')&&[e.a,e.b].includes('programacao em texto estruturado st')&&e.type==='application'));
+ for(const title of ['IHM para Iniciantes','CLP para Iniciantes','Programação Ladder','Programação em texto estruturado (ST)'])assert.notEqual(profileText(title,'en'),title);
+});

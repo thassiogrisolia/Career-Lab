@@ -2,6 +2,9 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Integração entre controle industrial e interface de operação":"Integration of industrial control and operator interfaces",
+"Visualização operacional e registro de dados":"Operational visualization and data logging",
+"Programação, instrumentação e diagnóstico de controladores":"Controller programming, instrumentation and diagnostics",
 "Procedimentos de contratação pública":"Public procurement procedures",
 "Conformidade e rastreabilidade nas contratações":"Procurement compliance and traceability",
 "Planejamento e aplicação de recursos nas compras públicas":"Planning and allocation of public procurement resources",

@@ -18,3 +18,6 @@ O agente não é necessário para acessar o site ou enviar certificados pelo cel
 
 ## Portfólio acadêmico V2.0
 Extraia o ZIP acadêmico fornecido ao proprietário em `~TREINAMENTOS/Graduacao_UNEMAT` ou importe o ZIP na interface. Para o agente, o arquivo `academic-portfolio.json` fica diretamente nessa pasta. Atualize o código do agente e use o botão de sincronismo acadêmico. Os PDFs são identificados pelo SHA-256, mesmo com nomes diferentes, e arquivados sem mover originais. A importação não cria cursos ou horas.
+
+## V2.0.6 — Importação documental
+Para um ZIP auditado compatível, use `py agent/import_archive.py --zip CAMINHO_ZIP --root CAMINHO_TREINAMENTOS`. Os lançadores específicos dos pacotes privados podem baixar o agente automaticamente a partir de um commit fixado. O importador oficial mostra o plano e exige IMPORTAR. A verificação de originais remotos tenta até seis leituras quando a API retorna ausência; erros de integridade ou autenticação interrompem imediatamente. Não substitui arquivos divergentes nem dispensa a conferência do manifesto. A atualização do shell web não executa a importação local.

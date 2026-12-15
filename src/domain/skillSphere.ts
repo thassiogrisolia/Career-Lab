@@ -3,6 +3,9 @@ import {skillKey} from './academicPortfolio.ts';
 export type SphereNode={id:string;label:string;group:string;groupTitle:string;x:number;y:number;z:number};
 export type SphereEdge={a:string;b:string;reason:string;type:'application'|'affinity'};
 const relations:[RegExp,RegExp,string][]=[
+ [/\b(?:ihm|hmi)\b|interface homem maquina/,/\b(?:clp|clps|plc|gx works ?3)\b|automacao industrial|portas e protocolos de comunicacao industrial/,'Integração entre controle industrial e interface de operação'],
+ [/\b(?:ihm|hmi)\b|interface homem maquina/,/criacao de telas|registro de dados|data logging|monitoramento|dashboard/,'Visualização operacional e registro de dados'],
+ [/\b(?:clp|clps|plc|gx works ?3)\b/,/entradas e saidas|sensores?|programacao ladder|simulacao de clp|diagnostico de clp|portas e protocolos de comunicacao industrial/,'Programação, instrumentação e diagnóstico de controladores'],
  [/licitac|pregao|compras publicas/,/contratos administrativos|gestao de contratos|compras publicas|pregao|licitac/,'Procedimentos de contratação pública'],
  [/licitac|pregao|compras publicas|contratos administrativos/,/compliance|etica|auditoria|governanca|documentacao|gestao de risco/,'Conformidade e rastreabilidade nas contratações'],
  [/licitac|pregao|compras publicas|contratos administrativos/,/orcamento|planejamento|estoque|logistica|gestao financeira/,'Planejamento e aplicação de recursos nas compras públicas'],

@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.5. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.6. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -97,3 +97,5 @@ V2.0.3 — Relevância das capacitações: ordem fixa de categorias prioriza for
 V2.0.4 — Integridade de carga horária: zero contábil legado é exibido como CH não informada quando não há duração positiva declarada. Horas-aula documentadas não são convertidas automaticamente. Painel, gráficos, filtro de cursos, auditoria, currículo PT/EN, impressão e exportações distinguem dados ausentes; a ficha registra fonte e histórico privado das correções de CH. Nenhuma migração estima durações, modifica certificados ou altera os totais existentes. As correções manuais exigem salvar o cofre.
 
 V2.0.5 — Compras públicas: classificação de licitações e pregões em Processos corporativos na importação histórica; competências no grupo Gestão administrativa e negócios, com relações temáticas de contratação, conformidade, planejamento e fornecedores. Rótulos e relações disponíveis em PT/EN. O código não contém documentos ou dados pessoais, não reimporta registros e não altera o cofre; as relações dependem das competências existentes no perfil.
+
+V2.0.6 — Automação industrial e gestão documental: agrupamento de CLP, IHM, GX Works3, Ladder e ST; relações temáticas de controle, instrumentação, comunicação e visualização operacional, com traduções PT/EN. O agente classifica capacitações CLP/IHM e tenta até seis leituras de originais temporariamente indisponíveis, sem dispensar SHA-256 ou autenticação criptográfica. Importação histórica em lote mantém prévia, confirmação, backup e organização anual. O download automático do agente é realizado pelos lançadores dos pacotes privados; não é uma nova função do navegador. Sem migração de dados ou reimportação automática.

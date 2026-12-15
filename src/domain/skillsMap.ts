@@ -14,6 +14,6 @@ const groups=[
 export function groupSkills(values:string[]){
  const seen=new Set<string>();const unique=values.map(v=>v.trim()).filter(v=>{const k=skillKey(v);if(!k||seen.has(k))return false;seen.add(k);return true});
  const result=groups.map(g=>({id:g.id,title:g.title,description:g.description,skills:[] as string[]}));
- for(const v of unique){const k=skillKey(v),i=groups.findIndex(g=>g.pattern.test(k));result[i<0?result.length-1:i].skills.push(v)}
+ for(const v of unique){const k=skillKey(v),industrial=/\b(?:ihm|hmi|clp|clps|plc|gx works ?3)\b|interface homem maquina|portas e protocolos de comunicacao industrial/.test(k),i=industrial?groups.findIndex(g=>g.id==='automation'):groups.findIndex(g=>g.pattern.test(k));result[i<0?result.length-1:i].skills.push(v)}
  return result.filter(g=>g.skills.length);
 }

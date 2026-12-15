@@ -25,3 +25,16 @@ test('public procurement groups and application links are bilingual, without dup
  assert.equal(edge(id,'python'),undefined);
  for(const label of procurement)assert.notEqual(profileText(label,'en'),label);
 });
+
+test('industrial interface and controller skills stay in automation and connect thematically',()=>{
+ const skills=['Interface homem-máquina (IHM)','CLP','Criação de telas de IHM','Registro de dados (Data Logging)','Entradas e saídas digitais e analógicas (CLP)','Portas e protocolos de comunicação industrial','Programação de CLP','Python'];
+ const graph=buildSkillSphere(skills);
+ const edge=(a,b)=>graph.edges.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a));
+ const ihm='interface homem maquina ihm';
+ assert.equal(graph.nodes.find(n=>n.id===ihm)?.group,'automation');
+ assert.equal(graph.nodes.find(n=>n.id==='programacao de clp')?.group,'automation');
+ for(const [a,b] of [[ihm,'clp'],[ihm,'registro de dados data logging'],['clp','portas e protocolos de comunicacao industrial']]){
+  const e=edge(a,b);assert.equal(e?.type,'application');assert.notEqual(profileText(e.reason,'en'),e.reason);
+ }
+ assert.equal(edge(ihm,'python'),undefined);
+});

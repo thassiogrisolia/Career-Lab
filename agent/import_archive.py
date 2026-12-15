@@ -52,7 +52,7 @@ def classify(r):
     if "convivencia e fortalecimento" in v:return "Responsabilidade social"
     if any(x in v for x in ("gestao de contratos","licitacoes","pregao","compras publicas","contratos administrativos")):return "Processos corporativos"
     if "empreendedorismo" in v:return "Gestão e liderança"
-    if any(x in v for x in ("intel","computacao","informatica","cftv","tecnologia","storage","gestao de ti","obra modelo","computadores","certificacao digital")):return "TIC e dados"
+    if any(x in v for x in ("intel","computacao","informatica","cftv","tecnologia","storage","gestao de ti","obra modelo","computadores","certificacao digital","clp","ihm","gx works3","automacao industrial")):return "TIC e dados"
     return "A classificar"
 def find_matches(s,r):
     date=date_value(r);year=date[:4]

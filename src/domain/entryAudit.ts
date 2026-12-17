@@ -24,3 +24,17 @@ export function vaultReferences(s:State){
 export function missingProof(s:State){
  return s.courses.filter(c=>c.kind==='Individual'&&(c.status==='Concluído'||c.status==='Pendente de revisão')&&!s.docs.some(d=>d.path&&(d.courseId===c.id||c.docIds.includes(d.id)))).map(c=>c.title);
 }
+
+/** Only explicit clock durations and completion statements; no filename/issue-date inference. */
+export function explicitCertificateFields(text:string){
+ const raw=text.replace(/\s+/g,' ').trim();
+ const durations=new Set<number>(),dates=new Set<string>();
+ for(const m of raw.matchAll(/carga\s+hor[áa]ria(?:\s+total)?\s*(?:de|:)?\s*(\d+)\s*(horas?|h\b|minutos?|min\b)(?![a-z])(?!(?:\s*[- ]?\s*aula\b))\s*(?:e\s+(\d+)\s*(?:minutos?|min\b))?/gi)){
+  const v=Number(m[1])*(/^h/i.test(m[2])?60:1)+Number(m[3]||0);
+  if(Number.isSafeInteger(v)&&v>0)durations.add(v);
+ }
+ for(const m of raw.matchAll(/(?:conclus[ãa]o|conclu[íi]do|concluiu|com carga hor[áa]ria(?:\s+total)?\s*(?:de|:)?\s*\d+\s*(?:horas?|h\b|minutos?|min\b))\s*(?:em|:)?\s*(\d{2})\/(\d{2})\/(\d{4})/gi)){
+  const date=m[3]+'-'+m[2]+'-'+m[1];if(validDate(date))dates.add(date);
+ }
+ return {minutes:durations.size===1?[...durations][0]:undefined,completedOn:dates.size===1?[...dates][0]:undefined};
+}

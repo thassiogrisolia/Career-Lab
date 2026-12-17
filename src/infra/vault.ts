@@ -83,6 +83,7 @@ export class Vault {
  }
  get initialized(){return !!this.sha}
  async listDocumentPaths(){return this.store.listDocumentPaths()}
+ async auditFork(){const raw=await this.store.read(MANIFEST);if(!raw)throw Error('Manifesto não encontrado.');const s=await openManifest(JSON.parse(dec.decode(raw.bytes)),this.key,MANIFEST) as State;if(s.schema!==1)throw Error('Schema desconhecido');return {state:s,vault:new Vault(this.store,this.key,this.salt,raw.sha,this.tokenOnly)};}
  async auditSnapshot(){const raw=await this.store.read(MANIFEST);if(!raw)throw Error('Manifesto não encontrado.');const s=await openManifest(JSON.parse(dec.decode(raw.bytes)),this.key,MANIFEST) as State;if(s.schema!==1)throw Error('Schema desconhecido');return s;}
  async requestAudit(){
   const path='vault/queue-request.json';const prev=await this.store.read(path),ack=await this.store.read(SYNC_STATUS);

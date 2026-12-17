@@ -12,3 +12,10 @@ test('inventory includes active and archived references without unarchived place
  const s={docs:[d('a'),d('b','')],schoolDocs:[d('c')],recognitions:[d('d')],excludedDocs:[d('e')],archivedSchoolDocs:[d('f')]};
  assert.deepEqual(vaultReferences(s).map(x=>x.id),['a','c','d','e','f']);
 });
+
+import {inspectVault} from '../src/infra/entryAudit.ts';
+test('remote check reads original data, records missing and orphan blobs, and preserves references',async()=>{
+ const s={courses:[c('a','2026-12-17'),c('b','2026-12-17')],docs:[{...d('a'),size:1},{...d('b'),size:1}],archivedSchoolDocs:[{...d('old','vault/school-documents/old.bin'),size:1}]};
+ const calls=[];const report=await inspectVault(s,{listDocumentPaths:async()=>[s.docs[0].path,s.archivedSchoolDocs[0].path,'orphan'],document:async(path,id)=>{calls.push(id);if(id==='b')throw Error('missing');return new Uint8Array([1]);}},()=>true);
+ assert.equal(report.checked,3);assert.deepEqual([...report.verified].sort(),['a','old']);assert.equal(report.inventory,true);assert(report.issues.some(x=>x.includes('sem referência')));assert(report.issues.some(x=>x.includes('original no GitHub não confirmado')));assert.deepEqual(calls.sort(),['a','b','old']);
+});

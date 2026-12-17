@@ -19,7 +19,7 @@ export class GitHubStore {
   const meta=await this.verify();if(!meta.default_branch)throw Error('Branch privado não identificado.');
   const r=await this.req('/git/trees/'+encodeURIComponent(meta.default_branch)+'?recursive=1');if(!r.ok)throw Error('Inventário GitHub indisponível.');
   const j=await r.json();if(j.truncated||!Array.isArray(j.tree))throw Error('Inventário incompleto.');
-  return (j.tree as {path:string;type:string}[]).filter(x=>x.type==='blob'&&/^vault\\/(?:documents\\/\\d{4}|school-documents)\\/[a-f0-9]{64}\\.bin$/.test(x.path)).map(x=>x.path);
+  return (j.tree as {path:string;type:string}[]).filter(x=>x.type==='blob'&&x.path.endsWith('.bin')&&isVaultPath(x.path)).map(x=>x.path);
  }
  private url(path:string){
   if(!isVaultPath(path))throw Error('Caminho fora do cofre autorizado.');

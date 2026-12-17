@@ -191,7 +191,7 @@ def poll_request(store,last,run):
         print(log_time(),"Falha no sincronismo:",type(e).__name__,str(e),flush=True)
     try:
         previous=store.read(STATUS)
-        store.put(STATUS,json.dumps(dict(requestSha=current,failures=failures,completedAt=now(),**({"audit":audit} if audit is not None else {}))).encode(),previous[0] if previous else None)
+        store.put(STATUS,json.dumps(dict(requestSha=current,failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
         print(log_time(),"Retorno registrado no Career Lab | Falhas:",failures,flush=True)
     except Exception as e:
         print(log_time(),"Falha ao registrar retorno; nova solicitação necessária:",type(e).__name__,str(e),flush=True)
@@ -482,7 +482,7 @@ def academic_sync(root,store,password,request):
 def reconcile_entry(root,store,password,download):
     # Only eligible files and active course documents. No moves, deletions or replacement.
     failures=detect_queue(root,store,password)
-    _,_,key,s=load_manifest(store,password)
+    manifest_sha,_,key,s=load_manifest(store,password)
     local={}
     for p in files(root):
         try:
@@ -505,6 +505,7 @@ def reconcile_entry(root,store,password,download):
             # Restore only a missing blob with the exact hash already authorized in the manifest.
             data=stable_bytes(local[h][0])
             if data is None or hashlib.sha256(data).hexdigest()!=h:raise ValueError("Original local alterado")
+            if store.read(MANIFEST)[0]!=manifest_sha:raise ValueError("Manifesto alterado; nova conferência necessária")
             store.put(path,seal(key,data,path));verify_archived(store,key,d);recovered+=1
             print("Original remoto recuperado:",d["name"])
         except Exception as e:failures+=1;print("Conferência GitHub:",d["name"],str(e))
@@ -545,7 +546,7 @@ def poll_queue_request(store,last,run):
     except Exception as e:failures=1;print(log_time(),"Falha:",type(e).__name__,str(e),flush=True)
     try:
         previous=store.read(QUEUE_STATUS)
-        store.put(QUEUE_STATUS,json.dumps(dict(protocol=2,requestSha=current,failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
+        store.put(QUEUE_STATUS,json.dumps(dict(protocol=2,requestSha=current,failures=failures,completedAt=now(),**({"audit":audit} if audit is not None else {}))).encode(),previous[0] if previous else None)
     except Exception as e:print(log_time(),"Falha no retorno:",type(e).__name__,str(e),flush=True)
     print(log_time(),"Solicitação concluída | Falhas:",failures,flush=True)
     return current

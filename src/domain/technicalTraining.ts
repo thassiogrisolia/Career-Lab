@@ -23,7 +23,7 @@ export function enrichTechnicalTraining(s:State,verified:ReadonlySet<string>){
   if(patch.category!==c.category||patch.track!==c.track||patch.radarId!==c.radarId)changes++;
   return patch;
  });
- const radar=s.radar.map(x=>{if(x.status==='Concluído'||!courses.some(c=>c.radarId===x.id&&counted(c)&&rule(c)&&s.docs.some(d=>d.path&&verified.has(d.id)&&(d.courseId===c.id||c.docIds.includes(d.id)))))return x;changes++;return {...x,status:'Concluído' as const}});
+ const radar=(s.radar||[]).map(x=>{if(x.status==='Concluído'||!courses.some(c=>c.radarId===x.id&&counted(c)&&rule(c)&&s.docs.some(d=>d.path&&verified.has(d.id)&&(d.courseId===c.id||c.docIds.includes(d.id)))))return x;changes++;return {...x,status:'Concluído' as const}});
  return {state:{...s,courses,radar},changes};
 }
 // Recommendation tie-breaker only; manual urgency, deadlines and explicit priorities remain superior.

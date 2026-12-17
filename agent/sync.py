@@ -481,6 +481,8 @@ def academic_sync(root,store,password,request):
 
 def reconcile_entry(root,store,password,download):
     # Only eligible files and active course documents. No moves, deletions or replacement.
+    _,_,_,before=load_manifest(store,password)
+    previously_detected={d["id"] for d in before.get("docs",[])}
     failures=detect_queue(root,store,password)
     manifest_sha,salt,key,s=load_manifest(store,password)
     local={}
@@ -498,7 +500,7 @@ def reconcile_entry(root,store,password,download):
     excluded={d["id"] for d in s.get("excludedDocs",[])}
     for d in s["docs"]:
         h=d["id"];c=courses.get(d.get("courseId"),{});date=c.get("completedOn","")
-        if d.get("path") or h in excluded or c.get("kind")!="Individual" or c.get("status") not in ("Concluído","Pendente de revisão") or not valid_date(date) or h not in c.get("docIds",[]):continue
+        if h not in previously_detected or d.get("path") or h in excluded or c.get("kind")!="Individual" or c.get("status") not in ("Concluído","Pendente de revisão") or not valid_date(date) or h not in c.get("docIds",[]):continue
         candidates=[p for p in local.get(h,[]) if p.parent==root/date[:4]]
         if len(candidates)!=1:continue
         try:

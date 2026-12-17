@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 const expectedVersion='v'+JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 import JSZip from 'jszip';
+import {randomBytes,createCipheriv} from 'node:crypto';
 const url='http://127.0.0.1:4173/';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
@@ -124,5 +125,43 @@ try {
  assert.equal(await mobile.page.locator('#cl-view').getAttribute('data-transition'),null);
  assert.equal(await mobile.page.locator('.nav-indicator').isVisible(),false);
  assert.deepEqual(mobile.errors,[]);await mobile.page.close();
- console.log('Desktop reveal, rapid clicks, reduced motion and mobile navigation passed.');
+ // Token-only fixture: a real encrypted manifest, but all API calls are mocked.
+ const key=randomBytes(32),salt=randomBytes(16),iv=randomBytes(12);
+ const fixture={schema:1,profile:{name:'',title:'',company:'',education:'',about:'',projects:''},courses:[],docs:[],radar:[],agenda:{},updatedAt:''};
+ const cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(Buffer.from('vault/manifest.json'));
+ const data=Buffer.concat([cipher.update(JSON.stringify(fixture)),cipher.final(),cipher.getAuthTag()]);
+ const manifest={version:1,salt:salt.toString('base64'),iv:iv.toString('base64'),data:data.toString('base64')};
+ const access={version:1,salt:manifest.salt,key:key.toString('base64')};
+ const trusted=await browser.newPage();let valid=true,checks=0;
+ const authErrors=[];trusted.on('pageerror',e=>authErrors.push(e.message));
+ await trusted.route(/^https:\/\/api\.github\.com\//,async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, OPTIONS','Content-Type':'application/json'};
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+  assert.equal(req.method(),'GET','automatic login must not write to GitHub');
+  const prefix='/repos/thassiogrisolia/Career-Lab-Data';
+  if(path===prefix){checks++;return route.fulfill({status:valid?200:401,headers,body:JSON.stringify({private:true,full_name:'thassiogrisolia/Career-Lab-Data',archived:false})})}
+  const value=path===prefix+'/contents/vault/manifest.json'?manifest:path===prefix+'/contents/vault/access-key.json'?access:null;
+  return route.fulfill({status:value?200:404,headers,body:JSON.stringify(value?{encoding:'base64',sha:'mock-sha',content:Buffer.from(JSON.stringify(value)).toString('base64')}:{})});
+ });
+ await trusted.goto(url);
+ await trusted.locator('[name=career-github-token]').fill('mock-token-only');
+ await trusted.getByLabel('Lembrar este dispositivo').check();
+ await trusted.getByRole('button',{name:'Entrar',exact:true}).click();
+ await trusted.locator('nav.cl-nav').waitFor();
+ const beforeAuto=checks;
+ await trusted.reload();await trusted.locator('nav.cl-nav').waitFor();assert.equal(checks,beforeAuto+1);
+ await trusted.getByRole('button',{name:'Sair',exact:true}).click();
+ await trusted.getByRole('button',{name:'Entrar',exact:true}).waitFor();
+ const afterLogout=checks;
+ await trusted.reload();await trusted.getByRole('button',{name:'Entrar',exact:true}).waitFor();
+ assert.equal(checks,afterLogout);
+ await trusted.getByRole('button',{name:'Entrar',exact:true}).click();await trusted.locator('nav.cl-nav').waitFor();
+ valid=false;await trusted.reload();await trusted.getByRole('alert').filter({hasText:'HTTP 401'}).waitFor();
+ assert.equal(await trusted.locator('nav.cl-nav').count(),0);
+ await trusted.getByRole('button',{name:'Trocar token / esquecer dispositivo'}).click();
+ await trusted.locator('[name=career-github-token]').waitFor();
+ await trusted.reload();await trusted.locator('[name=career-github-token]').waitFor();
+ assert.deepEqual(authErrors,[]);await trusted.close();
+ console.log('Desktop reveal, rapid clicks, reduced motion, mobile navigation and trusted-device authentication passed.');
 }finally{await browser?.close();server.kill();}

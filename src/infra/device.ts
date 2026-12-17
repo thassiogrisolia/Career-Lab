@@ -21,6 +21,12 @@ export async function recoverDevice(password:string){
 }
 
 const SIMPLE='career-lab.remembered-device.token.v2';
+const AUTO_PAUSED='career-lab.auto-login-paused.v1';
+let pausedInMemory=false;
+/** Explicit sign-out pauses automatic entry in this tab, not device trust. */
+export function automaticLoginAllowed(){try{return !pausedInMemory&&sessionStorage.getItem(AUTO_PAUSED)!=='1'}catch{return !pausedInMemory}}
+export function pauseAutomaticLogin(){pausedInMemory=true;try{sessionStorage.setItem(AUTO_PAUSED,'1')}catch{}}
+export function resumeAutomaticLogin(){pausedInMemory=false;try{sessionStorage.removeItem(AUTO_PAUSED)}catch{}}
 export function simpleRemembered(){try{return !!localStorage.getItem(SIMPLE)}catch{return false}}
 async function deviceKey():Promise<CryptoKey>{
  const generated=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);

@@ -482,7 +482,7 @@ def academic_sync(root,store,password,request):
 def reconcile_entry(root,store,password,download):
     # Only eligible files and active course documents. No moves, deletions or replacement.
     failures=detect_queue(root,store,password)
-    manifest_sha,_,key,s=load_manifest(store,password)
+    manifest_sha,salt,key,s=load_manifest(store,password)
     local={}
     for p in files(root):
         try:
@@ -491,6 +491,31 @@ def reconcile_entry(root,store,password,download):
             h=hashlib.sha256(data).hexdigest()
             local.setdefault(h,[]).append(p)
         except Exception as e:failures+=1;print("Conferência local:",p.name,str(e))
+    # Annual placement is explicit owner organization, not an assertion of RH delivery.
+    # Only already-detected hashes with a unique existing course and matching annual folder.
+    archived=0
+    courses={c["id"]:c for c in s["courses"]}
+    excluded={d["id"] for d in s.get("excludedDocs",[])}
+    for d in s["docs"]:
+        h=d["id"];c=courses.get(d.get("courseId"),{});date=c.get("completedOn","")
+        if d.get("path") or h in excluded or c.get("kind")!="Individual" or c.get("status") not in ("Concluído","Pendente de revisão") or not valid_date(date) or h not in c.get("docIds",[]):continue
+        candidates=[p for p in local.get(h,[]) if p.parent==root/date[:4]]
+        if len(candidates)!=1:continue
+        try:
+            data=stable_bytes(candidates[0])
+            if data is None or hashlib.sha256(data).hexdigest()!=h:raise ValueError("Original local alterado")
+            if store.read(MANIFEST)[0]!=manifest_sha:raise ValueError("Manifesto alterado; nova conferência necessária")
+            path="vault/documents/"+date[:4]+"/"+h+".bin"
+            old=store.read(path)
+            if not old:store.put(path,seal(key,data,path))
+            verify_archived(store,key,dict(id=h,path=path))
+            d.update(path=path,year=date[:4],size=len(data))
+            s["localQueue"]=[r for r in s.get("localQueue",[]) if r["id"]!=h]
+            archived+=1;print("Original anual arquivado; RH preservado:",d["name"])
+        except Exception as e:failures+=1;print("Arquivamento anual:",d["name"],str(e))
+    if archived:
+        # Preserve optimistic concurrency; do not mark RH or course completion.
+        manifest_sha=save_state(store,manifest_sha,salt,key,s)
     recovered=0
     active=[d for d in s.get("docs",[]) if d.get("path") and not attendance(d.get("name",""))]
     for d in active:
@@ -518,7 +543,7 @@ def reconcile_entry(root,store,password,download):
         except Exception as e:failures+=1;print("Conferência final:",p.name,str(e))
     missing=sum(d["id"] not in after for d in active)
     duplicates=sum(n-1 for n in after.values())
-    audit=dict(localChecked=sum(after.values()),localMissing=missing,remoteRecovered=recovered,localDuplicates=duplicates,download=bool(download))
+    audit=dict(localChecked=sum(after.values()),localMissing=missing,remoteRecovered=recovered,annualArchived=archived,localDuplicates=duplicates,download=bool(download))
     print("Conciliação de acesso:",json.dumps(audit),flush=True)
     return dict(failures=failures,audit=audit)
 

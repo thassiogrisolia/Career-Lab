@@ -1,3 +1,4 @@
+import {evidencedTechnicalTopics} from './technicalTraining.ts';
 import {orderQualificationGroups,rankQualifications} from './qualificationRanking.ts';
 import type {State,Course} from './types.ts';import {sortedEmployment,employmentLine,languageLine,uncertifiedTrainings,uncertifiedTrainingLine,trainingSkills} from './trajectory.ts';import {academicSkills,distinctSkills} from './academicPortfolio.ts';import {schoolEducationLines} from './school.ts';
 import {counted,courseDuration,courseDate,dateBr,stats,safeLink} from './courses.ts';
@@ -23,6 +24,7 @@ export function cvModel(s:State,mode:CVMode){
  {title:'Formação acadêmica',lines:[...lines(p.education),...(s.academicPortfolio?[s.academicPortfolio.degree+' — '+s.academicPortfolio.institution+' — '+s.academicPortfolio.status]:[]),...(mode==='complete'?schoolEducationLines(s):[])]},
  {title:'Treinamentos técnicos não certificados',lines:uncertifiedTrainings(s).map(uncertifiedTrainingLine)},
  {title:'Competências',lines:distinctSkills([...lines(p.skills),...(p.historicalSkills||[]).filter(x=>x.trim()),...trainingSkills(s),...academicSkills(s)])},
+ {title:'Temas de capacitação comprovada',lines:evidencedTechnicalTopics(s)},
  {title:'Idiomas',lines:p.languageRecords?.length?p.languageRecords.map(languageLine):lines(p.languages)},
  {title:'Publicações e pesquisas',lines:lines(p.publications)},
  {title:'Voluntariado e atividades complementares',lines:lines(p.volunteering)},

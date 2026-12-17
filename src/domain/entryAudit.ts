@@ -2,6 +2,7 @@ import type {State} from './types.ts';
 import {validDate} from './certificateIntake.ts';
 import {today} from './courses.ts';
 import {classifyEvidence} from './catalogMaintenance.ts';
+import {enrichTechnicalTraining} from './technicalTraining.ts';
 // Start of the explicit new-certificate RH policy; older historical records remain untouched.
 export const RH_POLICY_START='2026-12-17';
 // RH is a separate workflow: a recent completion awaiting delivery does not depend on file integrity.
@@ -23,7 +24,7 @@ export function prepareEntryAudit(state:State,verified:ReadonlySet<string>,day=t
    if(proposed){c.category=proposed.category;changes++}
   }
  }
- return {state:next,changes};
+ const technical=enrichTechnicalTraining(next,verified);return {state:technical.state,changes:changes+technical.changes};
 }
 export function vaultReferences(s:State){
  return [...s.docs,...(s.schoolDocs||[]),...(s.recognitions||[]),...(s.excludedDocs||[]),...(s.archivedSchoolDocs||[])].filter(d=>!!d.path);

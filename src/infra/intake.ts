@@ -1,4 +1,4 @@
-import {matchingCourse,rhPending} from '../domain/study.ts';
+import {matchingCourse} from '../domain/study.ts';
 import {excludedHash} from '../domain/review.ts';
 import type {State,Course,Certificate} from '../domain/types.ts';
 import type {Vault} from './vault.ts';
@@ -25,10 +25,12 @@ export async function commitCertificate(item:Intake,course:Course,existingId:str
  const linked=existingId?s.courses.find(c=>c.id===existingId):undefined;
  if(existingId&&!linked)throw Error('Curso existente não encontrado.');
  const c=linked||structuredClone(course);
- if(rhPending(c)||rhPending(matchingCourse(s,course.title,course.completedOn,course.minutes)||course))throw Error('Registre primeiro a entrega ao RH.');
+ if(known?.courseId&&known.courseId!==c.id)throw Error('O original já está vinculado a outro curso; revise o vínculo antes de enviar.');
+ // Archiving an original does not confirm delivery to RH.
  validateCourse(c);
  const year=certificateYear(c.completedOn),path=documentPath(year,item.id);
  await vault.putDocument(path,item.bytes,item.id);
+ await vault.document(path,item.id);
  const old=s.docs.find(d=>d.id===item.id);
  const d:Certificate={id:item.id,name:old?.name||item.name,year,mime:item.mime,size:item.bytes.length,path,courseId:c.id,verification:old?.verification||(item.qr?'QR lido':'Conferido'),validationUrl:safeLink(old?.validationUrl||c.validationUrl||item.qr),method:old?.method||'SHA-256 e conferência de cadastro',checkedOn:old?.checkedOn||'',signature:old?.signature||'Não avaliada',notes:old?.notes||'Autenticação externa não realizada'};
  if(old)s.docs=s.docs.map(x=>x.id===d.id?d:x);else s.docs.push(d);

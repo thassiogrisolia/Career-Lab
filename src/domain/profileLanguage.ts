@@ -2,6 +2,16 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Portfólio: Câmeras de leitura de placas veiculares (LPR)":"Portfolio: License plate recognition cameras (LPR)",
+"Dominando LPR Intelbras":"Mastering Intelbras LPR",
+"Configurando VLAN em cenários de CFTV":"Configuring VLANs in CCTV scenarios",
+"Introdução à Rede de Computadores":"Introduction to Computer Networks",
+"Academia de Conhecimento da Intelbras":"Intelbras Knowledge Academy",
+"Temas de capacitação comprovada":"Documented training topics",
+"Reconhecimento de placas veiculares (LPR)":"License plate recognition (LPR)",
+"Câmeras LPR":"LPR cameras",
+"VLAN em CFTV":"VLANs in CCTV",
+"Fundamentos de redes de computadores":"Computer networking fundamentals",
 "IHM para Iniciantes":"HMI for Beginners",
 "CLP para Iniciantes":"PLC for Beginners",
 "Interface homem-máquina (IHM)":"Human-machine interface (HMI)",

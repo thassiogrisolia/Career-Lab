@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.8. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.0.9. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -105,3 +105,5 @@ V2.0.7 — Acesso automático: dispositivos previamente associados no modo somen
 V2.0.8 — Conferência por acesso: após autenticação, consulta o inventário privado e verifica os originais referenciados (inclusive arquivados, escolares e reconhecimentos) por descriptografia e SHA-256. Objetos não referenciados são apenas sinalizados. Solicita detecção e recebimento ao agente Windows, sem substituir solicitações de organização pendentes. O agente atualizado verifica cópias locais e recupera somente blobs remotos ausentes cujo original local corresponda exatamente ao hash do manifesto. Não sobrescreve arquivos divergentes, não move nem exclui automaticamente, não inventa entrega ao RH. Cursos individuais novos entram pendentes; para regularização de registros concluídos a partir de 17/12/2026 sem estado de RH, a aplicação exige comprovante remoto íntegro e preserva estados explícitos e registros históricos anteriores. Alterações aguardam ausência de edições locais, com proteção contra concorrência. Ressalvas aparecem somente quando necessárias; histórico técnico local guarda apenas contagens. O agente Windows precisa estar ativo e atualizado para a verificação local completa; sem ele, apenas a etapa remota é realizada. O importador aceita minutos inteiros. A auditoria não certifica autenticidade do emissor.
 
 A conferência verifica também o SHA-256 de objetos válidos sem referência, sem adotá-los automaticamente. PDFs ativos com texto extraível são lidos nas duas primeiras páginas; cargas e datas explicitamente reconhecidas e divergentes são sinalizadas, nunca substituídas sem confirmação documental. A leitura não é OCR nem comprovação de autenticidade. A atualização do manifesto usa uma instância separada do cofre e não substitui alterações locais concorrentes.
+
+V2.0.9 — Regularização de RH prioritária: cursos individuais concluídos desde 17/12/2026 sem situação de entrega recebem Pendente no desbloqueio, antes da auditoria integral. Não depende da existência do PDF, pois entrega e integridade são controles separados. Não altera entregas explícitas, cursos anteriores, datas ou horas. Gravação sujeita à revisão concorrente do manifesto; falhas são sinalizadas e a auditoria tenta novamente. Não exige atualização do agente Windows.

@@ -4,13 +4,20 @@ import {today} from './courses.ts';
 import {classifyEvidence} from './catalogMaintenance.ts';
 // Start of the explicit new-certificate RH policy; older historical records remain untouched.
 export const RH_POLICY_START='2026-12-17';
-export function prepareEntryAudit(state:State,verified:ReadonlySet<string>,day=today()){
+// RH is a separate workflow: a recent completion awaiting delivery does not depend on file integrity.
+export function prepareRecentRh(state:State,day=today()){
  const next=structuredClone(state);let changes=0;
  for(const c of next.courses){
-  const docs=next.docs.filter(d=>d.courseId===c.id||c.docIds.includes(d.id));
-  if(c.kind==='Individual'&&c.status==='Concluído'&&!c.rhStatus&&validDate(c.completedOn)&&c.completedOn>=RH_POLICY_START&&c.completedOn<=day&&docs.some(d=>verified.has(d.id))){
+  if(c.kind==='Individual'&&c.status==='Concluído'&&!c.rhStatus&&validDate(c.completedOn)&&c.completedOn>=RH_POLICY_START&&c.completedOn<=day){
    c.rhStatus='Pendente';c.rhSentOn='';changes++;
   }
+ }
+ return {state:next,changes};
+}
+export function prepareEntryAudit(state:State,verified:ReadonlySet<string>,day=today()){
+ const rh=prepareRecentRh(state,day);const next=rh.state;let changes=rh.changes;
+ for(const c of next.courses){
+  const docs=next.docs.filter(d=>d.courseId===c.id||c.docIds.includes(d.id));
   if(c.category==='A classificar'&&c.status==='Concluído'&&docs.some(d=>verified.has(d.id))){
    const proposed=classifyEvidence(c,docs.filter(d=>verified.has(d.id)).map(d=>d.name));
    if(proposed){c.category=proposed.category;changes++}

@@ -3,6 +3,16 @@ import {rememberedDevice,forgetDevice,rememberDevice,recoverDevice,simpleRemembe
 import {Vault} from '../infra/vault.ts';
 import {LegacyPasswordRequired} from '../infra/accessKey.ts';
 import type {State} from '../domain/types.ts';
+import {prepareRecentRh} from '../domain/entryAudit.ts';
+async function reconcileRhAtLogin(result:Awaited<ReturnType<typeof Vault.unlock>>){
+ const plan=prepareRecentRh(result.state);
+ if(!plan.changes)return '';
+ try{
+  const next={...plan.state,updatedAt:new Date().toISOString()};
+  await result.vault.save(next);result.state=next;
+  return plan.changes+' pendência(s) de RH regularizada(s).';
+ }catch{return 'A regularização do RH não foi gravada; a auditoria tentará novamente. Atualize os dados se necessário.';}
+}
 export function Login({busy,error,run,onUnlock}:{busy:boolean;error:string;run:(fn:()=>Promise<void>)=>Promise<void>;onUnlock:(v:Vault,s:State,warning:string)=>void}){
  const [saved,SetSaved]=useState<'simple'|'legacy'|''>(()=>simpleRemembered()?'simple':rememberedDevice()?'legacy':'');
  const [token,T]=useState(''),[password,P]=useState(''),[legacy,L]=useState(saved==='legacy'),[remember,R]=useState(!!saved),[migrate,M]=useState(false);
@@ -19,7 +29,8 @@ export function Login({busy,error,run,onUnlock}:{busy:boolean;error:string;run:(
     let result:Awaited<ReturnType<typeof Vault.unlock>>;
     try{result=await Vault.unlock(actual)}catch(e){if(e instanceof LegacyPasswordRequired)L(true);throw e}
     if(!result.vault.tokenOnly)throw Error('Este cofre exige autenticação manual.');
-    onUnlock(result.vault,result.state,'Dispositivo confiável validado automaticamente.');
+    const rh=await reconcileRhAtLogin(result);
+    onUnlock(result.vault,result.state,['Dispositivo confiável validado automaticamente.',rh].filter(Boolean).join(' '));
    }finally{SetAutomatic(false)}
   });
  },[automatic,run,onUnlock]);
@@ -38,7 +49,8 @@ export function Login({busy,error,run,onUnlock}:{busy:boolean;error:string;run:(
    if(remember){if(result.vault.tokenOnly)await rememberSimpleDevice(actual);else await rememberDevice(actual,password)}
    else if(saved)forgetDevice();
   }catch{warning+=(warning?' ':'')+'Cofre desbloqueado, mas não foi possível lembrar este dispositivo.'}
-  resumeAutomaticLogin();T('');P('');onUnlock(result.vault,result.state,warning||(result.vault.tokenOnly?'Acesso somente por token ativo.':''));
+  const rh=await reconcileRhAtLogin(result);
+  resumeAutomaticLogin();T('');P('');onUnlock(result.vault,result.state,[warning||(result.vault.tokenOnly?'Acesso somente por token ativo.':''),rh].filter(Boolean).join(' '));
  })}}>
  <h2>{automatic?'Validando dispositivo confiável…':'Desbloquear cofre privado'}</h2><p>Career-Lab-Data · acesso privado.</p>{automatic&&<p role="status" aria-live="polite">Confirmando acesso ao cofre privado.</p>}
  {saved?<><p className="tag good">{saved==='simple'?'Token associado a este dispositivo':'Token anteriormente salvo com senha'}</p><div className="toolbar"><button type="button" disabled={busy||automatic} onClick={forget}>Trocar token / esquecer dispositivo</button></div></>:<label className="field">Token GitHub (somente Career-Lab-Data)<input type="password" name="career-github-token" required autoComplete="new-password" value={token} onChange={e=>T(e.target.value)}/></label>}

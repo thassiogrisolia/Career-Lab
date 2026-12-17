@@ -118,6 +118,6 @@ export async function testShareSecurity(idToken:string,progress:(message:string)
   if(includeAttachments)await must(await call(url('/'+expiring+'/attachments/doc0-0')),deny,'Anexo após expiração pelo servidor');
   await must(await call(url('/'+expiring),'GET',idToken),[200],'Confirmação de que o documento expirado ainda existe');
  }finally{
-  for(const token of created){try{await call(url('/'+token),'DELETE',idToken);}catch{/* Owner can remove synthetic documents from managed links if network is unavailable. */}}
+  for(const token of created){try{await revokeShare(token,idToken);}catch{/* Already revoked or unavailable; synthetic links expire automatically. */}}
  }
 }

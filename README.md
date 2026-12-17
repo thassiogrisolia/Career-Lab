@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.1.0. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.1.1. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -109,3 +109,5 @@ A conferência verifica também o SHA-256 de objetos válidos sem referência, s
 V2.0.9 — Regularização de RH prioritária: cursos individuais concluídos desde 17/12/2026 sem situação de entrega recebem Pendente no desbloqueio, antes da auditoria integral. Não depende da existência do PDF, pois entrega e integridade são controles separados. Não altera entregas explícitas, cursos anteriores, datas ou horas. Gravação sujeita à revisão concorrente do manifesto; falhas são sinalizadas e a auditoria tenta novamente. Não exige atualização do agente Windows.
 
 V2.1.0 — Arquivamento independente do RH: o envio explícito pelo site mantém a situação de entrega e confere novamente os bytes remotos. O agente atualizado arquiva hashes já detectados, vinculados a um curso individual e presentes na pasta anual correspondente, sem mover, concluir ou confirmar RH. Arquivos ainda na raiz permanecem na fila normal. As novas capacitações técnicas são vinculadas à Trilha TIC e ao Radar apenas quando título, carga e evidência correspondem; os tópicos de formação aparecem separados das competências profissionais no perfil, com traduções EN. A ordenação do Radar considera continuidade temática, sem criar ofertas ou alterar prioridades manuais. A seleção curricular técnica reconhece LPR, CFTV, CLP e IHM. Nenhum dado de emissor ou certificado ilegível é inventado.
+
+V2.1.1 — Compartilhamento: a primeira geração de link com anexos por sessão executa a homologação fictícia automaticamente antes de ler ou transmitir documentos reais. Uma falha mantém o envio de documentos bloqueado, com instruções e opção explícita de limpar a seleção e revisar o perfil sem anexos. Diagnósticos manuais continuam disponíveis. A regra de anexos foi reparada no repositório, mas precisa ser implantada no projeto Firebase career-lab-share com o UID existente do proprietário; nunca publique o marcador REPLACE_WITH_OWNER_UID. A expiração, revogação, restrição de gravação ao proprietário e bloqueio de listagem anônima foram preservados.

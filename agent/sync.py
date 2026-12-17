@@ -110,7 +110,7 @@ def sync(root,store,password):
             d=docs.get(h)
             if not d:
                 date=suggested_date(p.name);year=date[:4] or filename_year(p.name) or (p.parent.name if is_year(p.parent.name) else "0000");cid=str(uuid.uuid4())
-                c=dict(id=cid,title=p.stem,category="A classificar",institution="",completedOn=date,minutes=suggested_minutes(p.name),expiresOn="",renewalId="",kind="Ministrado" if p.parent==root/TAUGHT else "Individual",status="Pendente de revisão",verification="Pendente",notes="Importado pelo agente Windows. Conferir informações no certificado.",investment=0,validationUrl="",docIds=[h])
+                c=dict(id=cid,title=p.stem,category="A classificar",institution="",completedOn=date,minutes=suggested_minutes(p.name),expiresOn="",renewalId="",kind="Ministrado" if p.parent==root/TAUGHT else "Individual",status="Pendente de revisão",verification="Pendente",notes="Importado pelo agente Windows. Conferir informações no certificado.",investment=0,validationUrl="",docIds=[h],rhStatus="Não se aplica" if p.parent==root/TAUGHT else "Pendente")
                 d=dict(id=h,name=p.name,year=year,mime=mimetypes.guess_type(p.name)[0] or "application/octet-stream",size=len(data),path="",courseId=cid,verification="Pendente",validationUrl="",method="SHA-256 local",checkedOn="",signature="Não avaliada",notes="Revisão necessária")
             path="vault/documents/"+d["year"]+"/"+h+".bin"
             old=store.read(path)
@@ -191,7 +191,7 @@ def poll_request(store,last,run):
         print(log_time(),"Falha no sincronismo:",type(e).__name__,str(e),flush=True)
     try:
         previous=store.read(STATUS)
-        store.put(STATUS,json.dumps(dict(requestSha=current,failures=failures,completedAt=now())).encode(),previous[0] if previous else None)
+        store.put(STATUS,json.dumps(dict(requestSha=current,failures=failures,completedAt=now(),**({"audit":audit} if audit is not None else {}))).encode(),previous[0] if previous else None)
         print(log_time(),"Retorno registrado no Career Lab | Falhas:",failures,flush=True)
     except Exception as e:
         print(log_time(),"Falha ao registrar retorno; nova solicitação necessária:",type(e).__name__,str(e),flush=True)
@@ -245,7 +245,8 @@ def detect_queue(root,store,password):
     for p in files(root):
         try:
             data=stable_bytes(p)
-            if data is None:continue
+            if data is None:
+                errors+=1;print("Arquivo local ainda indisponível:",p.name);continue
             h=hashlib.sha256(data).hexdigest()
             if h in excluded or h in seen:continue
             seen.add(h);d=docs.get(h)
@@ -478,9 +479,53 @@ def academic_sync(root,store,password,request):
     return errors
 
 
+def reconcile_entry(root,store,password,download):
+    # Only eligible files and active course documents. No moves, deletions or replacement.
+    failures=detect_queue(root,store,password)
+    _,_,key,s=load_manifest(store,password)
+    local={}
+    for p in files(root):
+        try:
+            data=stable_bytes(p)
+            if data is None:raise ValueError("Arquivo indisponível")
+            h=hashlib.sha256(data).hexdigest()
+            local.setdefault(h,[]).append(p)
+        except Exception as e:failures+=1;print("Conferência local:",p.name,str(e))
+    recovered=0
+    active=[d for d in s.get("docs",[]) if d.get("path") and not attendance(d.get("name",""))]
+    for d in active:
+        h=d["id"];path=d["path"]
+        if h not in local:continue
+        try:
+            if not re.fullmatch(r"vault/documents/\d{4}/"+re.escape(h)+r"\.bin",path):raise ValueError("Caminho inválido")
+            raw=store.read(path)
+            if raw is not None:
+                if hashlib.sha256(open_seal(key,raw[1],path)).hexdigest()!=h:raise ValueError("Integridade divergente; não sobrescrito")
+                continue
+            # Restore only a missing blob with the exact hash already authorized in the manifest.
+            data=stable_bytes(local[h][0])
+            if data is None or hashlib.sha256(data).hexdigest()!=h:raise ValueError("Original local alterado")
+            store.put(path,seal(key,data,path));verify_archived(store,key,d);recovered+=1
+            print("Original remoto recuperado:",d["name"])
+        except Exception as e:failures+=1;print("Conferência GitHub:",d["name"],str(e))
+    if download:failures+=receive(root,store,password)
+    # Re-scan after downloads, preserving all duplicates.
+    after={}
+    for p in files(root):
+        try:
+            h=digest(p);after[h]=after.get(h,0)+1
+        except Exception as e:failures+=1;print("Conferência final:",p.name,str(e))
+    missing=sum(d["id"] not in after for d in active)
+    duplicates=sum(n-1 for n in after.values())
+    audit=dict(localChecked=sum(after.values()),localMissing=missing,remoteRecovered=recovered,localDuplicates=duplicates,download=bool(download))
+    print("Conciliação de acesso:",json.dumps(audit),flush=True)
+    return dict(failures=failures,audit=audit)
+
+
 def queue_command(root,store,password,request,download):
     if request.get("protocol")!=2:raise ValueError("Protocolo incompatível")
     if request.get("mode")=="detect":
+        if request.get("audit") is True:return reconcile_entry(root,store,password,download)
         failures=detect_queue(root,store,password)
         if download:failures+=receive(root,store,password)
         return failures
@@ -492,7 +537,11 @@ def poll_queue_request(store,last,run):
     request=store.read(QUEUE_REQUEST)
     if not request or request[0]==last:return last
     current=request[0]
-    try:failures=run(json.loads(request[1]))
+    audit=None
+    try:
+        result=run(json.loads(request[1]))
+        if isinstance(result,dict):failures=result["failures"];audit=result.get("audit")
+        else:failures=result
     except Exception as e:failures=1;print(log_time(),"Falha:",type(e).__name__,str(e),flush=True)
     try:
         previous=store.read(QUEUE_STATUS)

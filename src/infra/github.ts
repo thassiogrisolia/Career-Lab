@@ -13,6 +13,13 @@ export class GitHubStore {
   if(!r.ok)throw Error('Sem acesso ao Career-Lab-Data: HTTP '+r.status+'. Confira o repositório privado e as permissões do token.');
   const d=await r.json();
   if(!isPrivateDataRepository(d))throw Error('Armazenamento recusado: Career-Lab-Data deve existir, ser privado e não estar arquivado.');
+  return d as {default_branch?:string};
+ }
+ async listDocumentPaths(){
+  const meta=await this.verify();if(!meta.default_branch)throw Error('Branch privado não identificado.');
+  const r=await this.req('/git/trees/'+encodeURIComponent(meta.default_branch)+'?recursive=1');if(!r.ok)throw Error('Inventário GitHub indisponível.');
+  const j=await r.json();if(j.truncated||!Array.isArray(j.tree))throw Error('Inventário incompleto.');
+  return (j.tree as {path:string;type:string}[]).filter(x=>x.type==='blob'&&/^vault\\/(?:documents\\/\\d{4}|school-documents)\\/[a-f0-9]{64}\\.bin$/.test(x.path)).map(x=>x.path);
  }
  private url(path:string){
   if(!isVaultPath(path))throw Error('Caminho fora do cofre autorizado.');

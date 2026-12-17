@@ -39,7 +39,7 @@ def read_package(path):
             if sha(data)!=r["sha256"] or not data.startswith(b"%PDF-") or b"%%EOF" not in data[-2048:]:raise ValueError("Integridade divergente: "+p.name)
             if r["grupo"] not in ("novo","sub","school","rec"):raise ValueError("Grupo inválido")
             date_value(r)
-            if r["unidade"] not in ("","h","ha") or (r["carga_declarada"] and not re.fullmatch(r"\d+",r["carga_declarada"])):raise ValueError("Carga inválida")
+            if r["unidade"] not in ("","h","ha","min") or (r["carga_declarada"] and not re.fullmatch(r"\d+",r["carga_declarada"])):raise ValueError("Carga inválida")
             rows.append((r,data,p.name))
         if len({r["sha256"] for r,_,_ in rows})!=len(rows):raise ValueError("Hashes repetidos no pacote")
         if {r["caminho"] for r,_,_ in rows}!={x for x in z.namelist() if x.lower().endswith(".pdf")}:raise ValueError("PDF não auditado")
@@ -52,7 +52,7 @@ def classify(r):
     if "convivencia e fortalecimento" in v:return "Responsabilidade social"
     if any(x in v for x in ("gestao de contratos","licitacoes","pregao","compras publicas","contratos administrativos")):return "Processos corporativos"
     if "empreendedorismo" in v:return "Gestão e liderança"
-    if any(x in v for x in ("intel","computacao","informatica","cftv","tecnologia","storage","gestao de ti","obra modelo","computadores","certificacao digital","clp","ihm","gx works3","automacao industrial")):return "TIC e dados"
+    if any(x in v for x in ("intel","computacao","informatica","cftv","lpr","tecnologia","storage","gestao de ti","obra modelo","computadores","certificacao digital","clp","ihm","gx works3","automacao industrial")):return "TIC e dados"
     return "A classificar"
 def find_matches(s,r):
     date=date_value(r);year=date[:4]
@@ -88,7 +88,7 @@ def plan_archive(state,rows):
     ops=[];pending=[];linked=0
     def issue(r,msg):pending.append((r["titulo"],msg))
     for r,data,name in rows:
-        h=r["sha256"];group=r["grupo"];date=date_value(r);year=date[:4];notes=r["observacao"];number=int(r["carga_declarada"] or 0);unit=r["unidade"];minutes=number*60 if unit=="h" else 0
+        h=r["sha256"];group=r["grupo"];date=date_value(r);year=date[:4];notes=r["observacao"];number=int(r["carga_declarada"] or 0);unit=r["unidade"];minutes=number*60 if unit=="h" else number if unit=="min" else 0
         active=[d for key in ("docs","schoolDocs","recognitions") for d in s[key] if d["id"]==h]
         if len(active)>1:raise ValueError("Hash ativo duplicado")
         if any(d["id"]==h for key in ("excludedDocs","archivedSchoolDocs") for d in s[key]):
@@ -119,7 +119,7 @@ def plan_archive(state,rows):
             hits=find_matches(s,r)
             if group=="sub":
                 # Known duplicate scans only: unique title, same exact conclusion date and workload (existing h/a convention retained).
-                hits=[c for c in hits if c.get("completedOn")==date and c.get("status")=="Concluído" and c.get("minutes")==number*60 and c.get("rhStatus")!="Pendente"]
+                hits=[c for c in hits if c.get("completedOn")==date and c.get("status")=="Concluído" and c.get("minutes")==minutes and c.get("rhStatus")!="Pendente"]
                 if len(hits)!=1:issue(r,"Evento anterior não identificado de forma única");continue
                 c=hits[0];old=[d for d in s["docs"] if d.get("courseId")==c["id"] or d["id"] in c.get("docIds",[])]
                 if len(old)!=1 or not old[0].get("path"):issue(r,"Requer seleção manual do comprovante anterior");continue
@@ -136,7 +136,8 @@ def plan_archive(state,rows):
             else:
                 c=dict(id=str(uuid.uuid4()),title=r["titulo"],category=classify(r),institution=r["instituicao"],completedOn=date,minutes=minutes,expiresOn="2022-05" if "validade expressa ate maio de 2022" in norm(notes) else "",renewalId="",kind="Individual",status="Concluído",verification="Conferido",notes=" | ".join(x for x in (notes,"Emissão: "+r["emissao"] if r["emissao"] else "") if x),investment=0,validationUrl="",docIds=[],historicalEvidence=True)
                 if r["periodo_conclusao"]!=date:c["completionPeriod"]=r["periodo_conclusao"]
-                if unit:c.update(declaredHours=number,hoursUnit=unit)
+                if unit in ("h","ha"):c.update(declaredHours=number,hoursUnit=unit)
+                if date>="2026-12-17" and len(date)==10:c.update(rhStatus="Pendente",rhSentOn="")
                 s["courses"].append(c);action="novo curso"
             doc=dict(id=h,name=name,year=year,mime="application/pdf",size=len(data),path="vault/documents/"+year+"/"+h+".bin",courseId=c["id"],verification="Conferido",validationUrl="",method="Leitura visual e SHA-256 do pacote auditado",checkedOn="",signature="Não avaliada",notes=notes)
             s["docs"].append(doc);c.setdefault("docIds",[]).append(h)

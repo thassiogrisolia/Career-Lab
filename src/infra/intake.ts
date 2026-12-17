@@ -35,6 +35,6 @@ export async function commitCertificate(item:Intake,course:Course,existingId:str
  s.courses=s.courses.map(x=>({...x,docIds:x.docIds.filter(id=>id!==d.id)}));
  const target=s.courses.find(x=>x.id===c.id);
  if(target){target.docIds=[...new Set([...target.docIds,d.id])];if(!target.validationUrl)target.validationUrl=d.validationUrl;}
- else{s.courses.push({...c,docIds:[d.id]});}
+ else{s.courses.push({...c,rhStatus:c.kind==='Individual'?(c.rhStatus||'Pendente'):c.rhStatus,docIds:[d.id]});}
  return {state:s,duplicate:false};
 }

@@ -81,17 +81,25 @@ export class Vault {
   if(await hash(bytes)!==id)throw Error('Integridade do documento divergente');
   return bytes;
  }
+ get initialized(){return !!this.sha}
+ async listDocumentPaths(){return this.store.listDocumentPaths()}
+ async auditSnapshot(){const raw=await this.store.read(MANIFEST);if(!raw)throw Error('Manifesto não encontrado.');const s=await openManifest(JSON.parse(dec.decode(raw.bytes)),this.key,MANIFEST) as State;if(s.schema!==1)throw Error('Schema desconhecido');return s;}
+ async requestAudit(){
+  const path='vault/queue-request.json';const prev=await this.store.read(path),ack=await this.store.read(SYNC_STATUS);
+  if(prev){const request=JSON.parse(dec.decode(prev.bytes));const status=ack?JSON.parse(dec.decode(ack.bytes)):null;if(status?.requestSha!==prev.sha){if(request.protocol===2&&request.mode==='detect')return prev.sha;return null;}}
+  return this.store.put(path,enc.encode(JSON.stringify({protocol:2,mode:'detect',audit:true,ids:[],manifestSha:this.sha,requestedAt:new Date().toISOString()})),prev?.sha);
+ }
  async requestSync(mode:'detect'|'approve'|'academic'='detect',ids:string[]=[]){
   const path='vault/queue-request.json';
   const prev=await this.store.read(path);
   return this.store.put(path,enc.encode(JSON.stringify({protocol:2,mode,ids,manifestSha:this.sha,requestedAt:new Date().toISOString()})),prev?.sha);
  }
- async waitForSync(requestSha:string,progress:(message:string)=>void){
-  for(let i=0;i<18;i++){
+ async waitForSync(requestSha:string,progress:(message:string)=>void,active:()=>boolean=()=>true){
+  for(let i=0;i<18&&active();i++){
    const raw=await this.store.read(SYNC_STATUS);
    if(raw){
     const status=JSON.parse(dec.decode(raw.bytes));
-    if(status.protocol===2&&status.requestSha===requestSha)return status as {requestSha:string;failures:number;completedAt:string};
+    if(status.protocol===2&&status.requestSha===requestSha)return status as {requestSha:string;failures:number;completedAt:string;audit?:{localChecked:number;localMissing:number;remoteRecovered:number;localDuplicates:number;download:boolean}};
    }
    progress('Aguardando agente Windows… '+(i*5)+'s');
    await new Promise(r=>setTimeout(r,5000));

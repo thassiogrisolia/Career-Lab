@@ -92,10 +92,14 @@ const verified:Record<string,Partial<RadarItem>>={
     "availability": "Gratuito confirmado"
   },
   "Rodovias-8": {
-    "minutes": null,
-    "url": "https://www.escolavirtual.gov.br/curso/888",
+    "title": "Sinalização Viária",
+    "minutes": 1800,
+    "url": "https://www.escolavirtual.gov.br/cursos/sinalizacao-viaria",
     "institution": "EV.G / Enap",
-    "credential": "Certificado a confirmar"
+    "credential": "Certificado EV.G",
+    "sourceCheckedOn": "2026-12-18",
+    "catalogRevision": 4,
+    "availability": "Inscrições abertas"
   },
   "Rodovias-9": {
     "minutes": null,

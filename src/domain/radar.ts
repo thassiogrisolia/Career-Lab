@@ -98,8 +98,8 @@ const verified:Record<string,Partial<RadarItem>>={
     "institution": "EV.G / Enap",
     "credential": "Certificado EV.G",
     "sourceCheckedOn": "2026-12-18",
-    "catalogRevision": 4,
-    "availability": "Inscrições abertas"
+    "catalogRevision": 5,
+    "availability": "Gratuito confirmado"
   },
   "Rodovias-9": {
     "minutes": null,

@@ -120,6 +120,20 @@ try {
  await select('Painel').click();
  await page.waitForFunction(()=>{const img=document.querySelector('.profile-avatar img');return img?.complete&&img.naturalWidth>0});
  assert.deepEqual(errors,[]);await page.close();
+ // New credential workflow with fictitious verification, without a write to the real vault.
+ const creds=await open({width:1366,height:750},'reduce');
+ creds.page.once('dialog',d=>d.accept());
+ await creds.page.evaluate(()=>{location.hash='credential?id=digital-20261221-2&date=2000-01-01&kind=badge&lang=pt-BR&score=100&proofKind=transcript&proof=https%3A%2F%2Fexample.test%2Ftranscript&share=1'});
+ await creds.page.locator('.credential-card').first().waitFor();
+ assert.match(await creds.page.locator('.credential-card').first().textContent(),/37min/);
+ assert.equal(await creds.page.locator('.credential-card').first().getByRole('link',{name:/Consultar histórico oficial/}).getAttribute('href'),'https://example.test/transcript');
+ assert.equal(await creds.page.locator('.credential-card .credential-icon').count()>0,true);
+ await creds.page.locator('nav [data-menu="Currículo"]').click();
+ await creds.page.getByRole('heading',{name:'Selos e credenciais digitais',exact:true}).waitFor();
+ await creds.page.getByRole('button',{name:'EN',exact:true}).click();
+ await creds.page.getByRole('heading',{name:'Digital badges & credentials',exact:true}).waitFor();
+ assert.equal(await creds.page.getByRole('link',{name:/View official transcript/}).getAttribute('href'),'https://example.test/transcript');
+ assert.deepEqual(creds.errors,[]);await creds.page.close();
  const mobile=await open({width:390,height:844},'no-preference');
  await mobile.page.locator('nav [data-menu="Cursos"]').click();
  assert.equal(await mobile.page.locator('#cl-view').getAttribute('data-transition'),null);

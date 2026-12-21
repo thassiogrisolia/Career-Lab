@@ -3,6 +3,7 @@ import {excludedHash} from '../domain/review.ts';
 import type {State,Course,Certificate} from '../domain/types.ts';
 import type {Vault} from './vault.ts';
 import {hash} from './crypto.ts';
+import {validateCredential} from '../domain/credentials.ts';
 import {extract} from './documents.ts';
 import {suggestCertificate,certificateYear,documentPath} from '../domain/certificateIntake.ts';
 import {blankCourse,safeLink,validateCourse} from '../domain/courses.ts';
@@ -27,7 +28,7 @@ export async function commitCertificate(item:Intake,course:Course,existingId:str
  const c=linked||structuredClone(course);
  if(known?.courseId&&known.courseId!==c.id)throw Error('O original já está vinculado a outro curso; revise o vínculo antes de enviar.');
  // Archiving an original does not confirm delivery to RH.
- validateCourse(c);
+ validateCourse(c);validateCredential(c);
  const year=certificateYear(c.completedOn),path=documentPath(year,item.id);
  await vault.putDocument(path,item.bytes,item.id);
  await vault.document(path,item.id);

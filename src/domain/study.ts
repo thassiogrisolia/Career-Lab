@@ -2,6 +2,7 @@ import type {Course,State,RadarItem,Track} from './types.ts';
 import {blankCourse,validateCourse,counted,today} from './courses.ts';
 import {validDate} from './certificateIntake.ts';
 import {normalized,mergeCourses} from './review.ts';
+import {credentialFilenameMatches} from './credentials.ts';
 export const tracks=['TIC','Rodovias','Aleatória'] as const;
 export const trackLabel:Record<Track,string>={TIC:'Trilha TIC',Rodovias:'Trilha Concessões Rodoviárias',Aleatória:'Trilha Aleatória',Acadêmico:'Trilha Acadêmica'};
 export const RH_FILTER='Pendente de envio ao RH', DOC_FILTER='Pendente de arquivamento';
@@ -24,7 +25,7 @@ export function setRh(s:State,id:string,status:NonNullable<Course['rhStatus']>,d
 export function cleanTitle(s:string){return normalized(s.replace(/\.[a-z]{2,5}$/i,'').replace(/\d{4}[-.]\d{2}[-.]\d{2}/g,'').replace(/\([^)]*\d+\s*(?:h|min)[^)]*\)/gi,'').replace(/^certificado\s*[-:]?\s*/i,''))}
 export function matchingCourse(s:State,title:string,date:string,minutes:number){
  if(!validDate(date)||!minutes)return undefined;
- const a=s.courses.filter(c=>counted(c)&&c.studyTracked&&c.completedOn===date&&c.minutes===minutes&&cleanTitle(c.title)===cleanTitle(title));
+ const a=s.courses.filter(c=>counted(c)&&c.studyTracked&&c.completedOn===date&&c.minutes===minutes&&(cleanTitle(c.title)===cleanTitle(title)||credentialFilenameMatches(s,c,title)));
  return a.length===1?a[0]:undefined;
 }
 export function reconcileStudy(s:State):State{

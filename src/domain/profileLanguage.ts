@@ -2,6 +2,7 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Introdução à IA generativa e aos agentes":"Introduction to generative AI and agents",
 "Portfólio: Câmeras de leitura de placas veiculares (LPR)":"Portfolio: License plate recognition cameras (LPR)",
 "Dominando LPR Intelbras":"Mastering Intelbras LPR",
 "Configurando VLAN em cenários de CFTV":"Configuring VLANs in CCTV scenarios",

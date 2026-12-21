@@ -1,6 +1,6 @@
 # Career Lab
 **Desenvolvido por Thassio Grisólia.**
-Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.1.1. Código público e dados privados separados.
+Plataforma privada de desenvolvimento profissional e acadêmico. Versão 2.2.0. Código público e dados privados separados.
 
 ## Arquitetura
 - React + TypeScript + Vite (interface responsiva).
@@ -114,3 +114,5 @@ V2.1.1 — Compartilhamento: a primeira geração de link com anexos por sessão
 
 ### Implantação de regras por OIDC
 O workflow manual Publicar regras do Firebase usa a identidade dedicada, limitada a career-lab-share e ao workflow na branch main. A opção publish desmarcada cria um ruleset candidato validado, sem alterar a versão ativa. A opção marcada compila, confirma que a versão ativa não mudou e publica, preservando o UID literal recuperado das regras existentes e registrando a referência anterior para restauração pelo console. Escopos desconhecidos ou UID ambíguo interrompem a operação. Nenhuma chave permanente ou UID é gravado no repositório. O teste fictício do aplicativo continua obrigatório para validar o comportamento real dos anexos.
+
+V2.2.0 — Selos e credenciais digitais: classificação opcional na ficha, galeria em Cursos com filtros, ícones vetoriais, imagem do emissor por URL HTTPS, aproveitamento, idioma, identificador e tipo de comprovação. O original segue criptografado na biblioteca existente. Nas novas projeções do currículo PT/EN, a categoria aparece sem confundir módulo com certificação profissional; URL de comprovação, arte do emissor e ID só são projetados quando autorizados na ficha. A transcrição oficial não é uma validação individual. O atalho de conquista exige conferência, usa a carga do Radar, preserva o estado de RH, recusa correspondências ambíguas e exige Salvar no cofre. Nenhuma informação pessoal está no código público.

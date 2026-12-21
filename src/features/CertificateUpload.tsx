@@ -4,6 +4,7 @@ import type {Intake} from '../infra/intake.ts';
 import {inspectCertificate} from '../infra/intake.ts';
 import {categories,duration} from '../domain/courses.ts';
 import {Field,Panel,LinkOut} from './common.tsx';
+import {CredentialFields} from './Credentials.tsx';
 export function CertificateUpload({state,submit,showDoc}:{state:State;submit:(i:Intake,c:Course,existing:string)=>Promise<void>;showDoc:(id:string)=>void}){
  const [item,I]=useState<Intake|null>(null),[course,C]=useState<Course|null>(null),[existing,X]=useState(''),[error,E]=useState(''),[working,W]=useState(false),[preview,U]=useState('');
  useEffect(()=>{if(!item)return;const u=URL.createObjectURL(new Blob([new Uint8Array(item.bytes).buffer],{type:item.mime}));U(u);return()=>URL.revokeObjectURL(u)},[item]);
@@ -24,6 +25,7 @@ export function CertificateUpload({state,submit,showDoc}:{state:State;submit:(i:
  <Field label="Status"><select value={course.status} onChange={e=>patch({status:e.target.value as Course['status']})}><option>Pendente de revisão</option><option>Concluído</option></select></Field>
  <Field label="Link de validação"><input value={course.validationUrl} onChange={e=>patch({validationUrl:e.target.value})}/></Field>
  </div>}
+ {!existing&&<CredentialFields course={course} patch={patch}/>}
  <p><LinkOut url={item.qr} label="QR encontrado — consultar emissor"/></p>
  {item.excerpt?<details><summary>Texto extraído (conferir)</summary><p>{item.excerpt}</p></details>:<p className="muted">Sem texto digital extraível. Confira os campos manualmente na prévia.</p>}
  <p className="muted">A extração é sugestiva, não valida a autenticidade. O agente Windows poderá baixar o original para a pasta anual.</p>

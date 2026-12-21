@@ -10,7 +10,7 @@
 .course-filter-bar select{min-width:0;max-width:100%;min-height:36px}
 .course-filter-bar select:first-child{max-width:min(100%,260px)}
 .course-filter-bar>button{white-space:nowrap}
-.course-table{--ch-col:94px;--status-col:126px;--doc-col:116px;--proof-col:74px;--follow-col:112px;--actions-col:calc(var(--doc-col) + var(--proof-col) + var(--follow-col) + 14px);margin-top:10px;min-width:0}
+.course-table{--ch-col:94px;--status-col:126px;--doc-col:116px;--proof-col:84px;--follow-col:112px;--actions-col:calc(var(--doc-col) + var(--proof-col) + var(--follow-col) + 14px);margin-top:10px;min-width:0}
 .course-table .course-columns,.course-table .course-row{display:grid;grid-template-columns:minmax(0,1fr) var(--actions-col);gap:14px;align-items:center;padding:0 10px;min-width:0}
 .course-table.course-expiry .course-columns,.course-table.course-expiry .course-row{grid-template-columns:minmax(0,1fr)}
 .course-table .course-column-info,.course-table .course-row>.course-info{display:grid;grid-template-columns:minmax(0,1fr) var(--ch-col) var(--status-col);align-items:center;gap:12px;min-width:0}
@@ -39,7 +39,7 @@
 .course-doc-buttons{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 .course-doc-buttons button{flex:1 1 50px}
 .course-row-actions button,.course-action-link a{min-height:32px;padding:6px 7px;font-size:12px;line-height:1.2;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
-.course-action-link a{display:flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--border);color:var(--green);background:transparent;text-align:center}
+.course-action-link a{display:flex;align-items:center;justify-content:center;white-space:nowrap;padding-inline:4px;text-decoration:none;border:1px solid var(--border);color:var(--green);background:transparent;text-align:center}
 .course-action-link a:hover,.course-row-actions button:hover:not(:disabled){border-color:var(--green)}
 .course-action-follow button{width:100%}
 .course-action-follow .course-review-action{background:var(--active);border-color:color-mix(in srgb,var(--green) 52%,var(--border));color:var(--green);font-weight:650}

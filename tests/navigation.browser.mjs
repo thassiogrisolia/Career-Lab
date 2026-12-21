@@ -34,6 +34,7 @@ try {
  assert(frames.some(k=>String(k.clipPath).includes('76%')));
  await page.waitForFunction(()=>!document.querySelector('#cl-view')?.dataset.transition);
  assert.equal(await view.locator('h2').first().textContent(),'Cursos e certificados');
+ const navGeometry=await page.locator('nav [data-menu]').evaluateAll(nodes=>nodes.map(n=>({height:n.getBoundingClientRect().height,iconX:n.querySelector('span').getBoundingClientRect().left,fit:n.scrollWidth<=n.clientWidth})));assert(navGeometry.every(n=>n.fit&&Math.abs(n.height-navGeometry[0].height)<1&&Math.abs(n.iconX-navGeometry[0].iconX)<1),'Desktop menu labels fit in one aligned row');
  await page.evaluate(()=>{for(const n of ['Radar','Auditoria','Perfil'])document.querySelector('nav [data-menu="'+n+'"]').click();});
  await page.waitForFunction(()=>document.querySelector('#cl-view h2')?.textContent==='Perfil profissional'&&!document.querySelector('#cl-view')?.dataset.transition);
  assert.equal(await page.locator('nav [aria-current=page]').count(),1);
@@ -101,7 +102,7 @@ try {
  const cell=(ref,v,type='str')=>'<x:c r="'+ref+'" t="'+type+'"><x:v>'+v+'</x:v></x:c>';
  const row=(n,c)=>'<x:row r="'+n+'">'+c.join('')+'</x:row>';
  const sheet=rows=>'<x:worksheet xmlns:x="'+ns+'"><x:sheetData>'+rows.join('')+'</x:sheetData></x:worksheet>';
- z.file('xl/worksheets/sheet1.xml',sheet([row(1,[cell('A1','ID'),cell('F1','Minutos')]),row(2,[cell('A2','1','n'),cell('B2','Curso de teste'),cell('C2','TIC e dados'),cell('D2','Emissor teste'),cell('E2','46000','n'),cell('F2','90','n'),cell('I2','Individual')])]));
+ z.file('xl/worksheets/sheet1.xml',sheet([row(1,[cell('A1','ID'),cell('F1','Minutos')]),row(2,[cell('A2','1','n'),cell('B2','Curso de teste'),cell('C2','TIC e dados'),cell('D2','Emissor teste'),cell('E2','46000','n'),cell('F2','90','n'),cell('I2','Individual')]),row(3,[cell('A3','2','n'),cell('B3','Curso de teste — título significativamente mais longo para verificar o alinhamento das colunas e a quebra de texto'),cell('C3','TIC e dados'),cell('D3','Emissor teste'),cell('E3','46001','n'),cell('F3','30','n'),cell('I3','Individual'),cell('R3','Pendente de revisão'),cell('T3','https://example.test/validar')]),row(4,[cell('A4','3','n'),cell('B4','Curso de teste sem validação'),cell('C4','TIC e dados'),cell('D4','Emissor teste'),cell('E4','46002','n'),cell('F4','40','n'),cell('I4','Individual'),cell('R4','Pendente de revisão')])]));
  z.file('xl/worksheets/sheet2.xml',sheet([row(10,[cell('K10','SHA-256 do arquivo')]),row(11,[cell('A11','1','n'),cell('C11','Conferido'),cell('I11','teste.pdf'),cell('K11','a'.repeat(64))])]));
  const bytes=await z.generateAsync({type:'nodebuffer'});
  await select('Configurações').click();
@@ -109,6 +110,15 @@ try {
  await page.waitForFunction(()=>document.querySelector('.status')?.textContent?.includes('Planilha importada'));
  await select('Painel').click();
  await page.waitForFunction(()=>document.querySelector('.kpis')?.textContent?.includes('1h 30min'));
+ await select('Cursos').click();await page.getByLabel('Pesquisar cursos e documentos').fill('Curso de teste');await page.locator('.course-row').first().waitFor();assert.equal(await page.locator('.course-row').count(),3);
+ const columns=await page.locator('.course-row').evaluateAll(rows=>rows.map(r=>['.course-hours','.course-status','.course-doc-buttons','.course-action-link','.course-action-follow'].map(sel=>r.querySelector(sel).getBoundingClientRect().left)));
+ assert(columns.every(row=>row.every((x,i)=>Math.abs(x-columns[0][i])<1)),'Course columns align regardless of available actions');
+ assert.equal(await page.getByRole('button',{name:'Conferir conclusão',exact:true}).count(),2);
+ assert.equal(await page.getByRole('link',{name:'Validar no emissor',exact:true}).count(),1);
+ assert.equal(await page.getByRole('button',{name:'Enviar comprovante',exact:true}).count(),3);
+ await page.setViewportSize({width:900,height:750});assert(await page.locator('.course-row').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)),'Tablet list fits');
+ await page.setViewportSize({width:390,height:844});assert(await page.locator('.course-row').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)),'Mobile list fits');assert(await page.locator('.course-row-actions').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)),'Mobile actions fit');
+ await page.setViewportSize({width:1366,height:750});
  await select('Auditoria').click();
  await page.getByText('teste.pdf',{exact:true}).waitFor();
  // Reuse the existing public presenter portrait locally and retain empty-profile initials.

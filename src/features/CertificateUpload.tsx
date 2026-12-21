@@ -5,12 +5,12 @@ import {inspectCertificate} from '../infra/intake.ts';
 import {categories,duration} from '../domain/courses.ts';
 import {Field,Panel,LinkOut} from './common.tsx';
 import {CredentialFields} from './Credentials.tsx';
-export function CertificateUpload({state,submit,showDoc}:{state:State;submit:(i:Intake,c:Course,existing:string)=>Promise<void>;showDoc:(id:string)=>void}){
+export function CertificateUpload({state,submit,showDoc,initialCourseId=''}:{state:State;submit:(i:Intake,c:Course,existing:string)=>Promise<void>;showDoc:(id:string)=>void;initialCourseId?:string}){
  const [item,I]=useState<Intake|null>(null),[course,C]=useState<Course|null>(null),[existing,X]=useState(''),[error,E]=useState(''),[working,W]=useState(false),[preview,U]=useState('');
  useEffect(()=>{if(!item)return;const u=URL.createObjectURL(new Blob([new Uint8Array(item.bytes).buffer],{type:item.mime}));U(u);return()=>URL.revokeObjectURL(u)},[item]);
  const patch=(p:Partial<Course>)=>C(c=>c?{...c,...p}:c);
- async function choose(f:File){W(true);E('');try{const i=await inspectCertificate(f,state);I(i);C(i.course);X(i.existingId)}catch(e){E(String(e))}finally{W(false)}}
- return <Panel title="Adicionar certificado"><p className="muted">Envie um PDF ou foto pelo celular ou computador. O sistema sugere dados e organiza pelo ano de conclusão confirmado. O arquivamento não confirma entrega ao RH. Não envia o arquivo antes da aprovação.</p>
+ async function choose(f:File){W(true);E('');try{const i=await inspectCertificate(f,state);I(i);C(i.course);X(i.existingId||initialCourseId)}catch(e){E(String(e))}finally{W(false)}}
+ return <Panel title="Adicionar certificado">{initialCourseId&&<p><strong>{state.courses.find(c=>c.id===initialCourseId)?.title}</strong></p>}<p className="muted">Envie um PDF ou foto pelo celular ou computador. O sistema sugere dados e organiza pelo ano de conclusão confirmado. O arquivamento não confirma entrega ao RH. Não envia o arquivo antes da aprovação.</p>
  <label className="upload">{working?'Analisando…':'+ Enviar certificado'}<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" disabled={working} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void choose(f)}}/></label>{!item&&error&&<p className="error">{error}</p>}
  {item&&course&&<div className="overlay" role="dialog" aria-modal="true"><section className="dialog"><div className="section-head"><h2>Conferir certificado</h2><button disabled={working} onClick={()=>{I(null);E('')}}>Fechar</button></div><p>{item.name}</p>
  {item.duplicate?<><p>Este arquivo já existe no cofre (SHA-256 idêntico). Nenhum novo registro será criado.</p><button onClick={()=>{showDoc(item.id);I(null)}}>Visualizar existente</button></>:<>

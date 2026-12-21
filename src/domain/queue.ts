@@ -5,7 +5,7 @@ import type {State,LocalPending,Course} from './types.ts';
 export const ORGANIZE_FILTER='Pendente organização';
 export function activeQueue(s:State){return (s.localQueue||[]).filter(r=>s.docs.some(d=>d.id===r.id))}
 export function queueCourse(s:State,r:LocalPending){return s.courses.find(c=>c.id===s.docs.find(d=>d.id===r.id)?.courseId)}
-export function canApprove(s:State,r:LocalPending){const d=s.docs.find(d=>d.id===r.id),c=queueCourse(s,r);return !!(r.destination&&!r.conflict&&d&&c?.status==='Concluído'&&(c.rhStatus==='Enviado'||c.rhStatus==='Não se aplica'||(d.path&&!c.rhStatus)))}
+export function canApprove(s:State,r:LocalPending){const d=s.docs.find(d=>d.id===r.id),c=queueCourse(s,r);return !!(r.destination&&!r.conflict&&d&&c?.status==='Concluído')}
 export function detectedCount(s:State){return activeQueue(s).filter(r=>!s.docs.find(d=>d.id===r.id)?.path).length}
 
 export function confirmRhAndPrepare(s:State,edited:Course,date=today()){
@@ -24,19 +24,26 @@ export function confirmRhAndPrepare(s:State,edited:Course,date=today()){
  return {state:next,ids,remaining:rows.length-ids.length};
 }
 
-// A course has at most one actionable documentary stage on the dashboard.
+// Independent status flags; a course may have more than one pending control.
 export const ARCHIVE_ACTION_FILTER='Arquivamento pendente';
 export const REVIEW_ACTION_FILTER='Revisão pendente (sem RH)';
 export function documentStage(s:State,c:Course):'rh'|'review'|'archive'|'none'{
- if(rhPending(c))return 'rh';
  if(c.status==='Pendente de revisão')return 'review';
+ if(rhPending(c))return 'rh';
  if(docPending(s,c)||activeQueue(s).some(r=>queueCourse(s,r)?.id===c.id))return 'archive';
  return 'none';
 }
-export function archiveActionRows(s:State){return activeQueue(s).filter(r=>{const c=queueCourse(s,r);return !c||documentStage(s,c)==='archive'})}
+export function archiveActionRows(s:State){return activeQueue(s).filter(r=>{const c=queueCourse(s,r);return !c||c.status==='Concluído'})}
 export function documentActions(s:State){
  const counts={rh:0,review:0,archive:0};
- for(const c of s.courses){const stage=documentStage(s,c);if(stage!=='none')counts[stage]++;}
- counts.archive+=archiveActionRows(s).filter(r=>!queueCourse(s,r)).length;
+ for(const c of s.courses){if(c.status==='Pendente de revisão')counts.review++;if(rhPending(c))counts.rh++;if(docPending(s,c)||activeQueue(s).some(r=>queueCourse(s,r)?.id===c.id))counts.archive++;}
+ counts.archive+=activeQueue(s).filter(r=>!queueCourse(s,r)).length;
  return counts;
+}
+
+/** The RH delivery action is independent: no course data or file movement changes. */
+export function confirmRhDelivery(s:State,id:string,date=today()){
+ const course=s.courses.find(c=>c.id===id);if(!course||course.status!=='Concluído'||!rhPending(course))throw Error('Confirme a conclusão primeiro.');
+ if(!validDate(date)||date>today()||!validDate(course.completedOn)||date<course.completedOn)throw Error('Confira a data de entrega ao RH.');
+ return {...s,courses:s.courses.map(c=>c.id===id?{...c,rhStatus:'Enviado' as const,rhSentOn:date}:c)};
 }

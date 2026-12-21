@@ -294,7 +294,7 @@ def approve_queue(root,store,password,request):
     for h in ids:
         if h not in queue or h not in docs or h in excluded:raise ValueError("Documento não está na fila ativa")
         r=queue[h];d=docs[h];c=courses.get(d.get("courseId"),{})
-        if c.get("status")!="Concluído" or (c.get("rhStatus") not in ("Enviado","Não se aplica") and not (d.get("path") and not c.get("rhStatus"))):raise ValueError("Confirme conclusão e entrega ao RH antes de autorizar")
+        if c.get("status")!="Concluído":raise ValueError("Confirme a conclusão antes de autorizar")
         p=root/r["source"]
         if p not in set(files(root)) or not safe_child(p):raise ValueError("Origem ausente ou não autorizada")
         data=stable_bytes(p)

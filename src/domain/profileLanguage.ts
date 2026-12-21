@@ -2,6 +2,12 @@ import type {ProfilePresentation} from './profileShare.ts';
 export type ProfileLanguage='pt'|'en';
 export type TranslationEntry={source:string;english:string};
 const labels:Record<string,string>={
+"Inteligência artificial generativa — fundamentos":"Generative artificial intelligence — fundamentals",
+"Grandes modelos de linguagem (LLMs) — fundamentos":"Large language models (LLMs) — fundamentals",
+"Engenharia de prompts — fundamentos":"Prompt engineering — fundamentals",
+"Agentes de IA — fundamentos":"AI agents — fundamentals",
+"Fundamentos de IA generativa e agentes":"Fundamentals of generative AI and agents",
+"Nível introdutório":"Introductory level",
 "Introdução à IA generativa e aos agentes":"Introduction to generative AI and agents",
 "Portfólio: Câmeras de leitura de placas veiculares (LPR)":"Portfolio: License plate recognition cameras (LPR)",
 "Dominando LPR Intelbras":"Mastering Intelbras LPR",

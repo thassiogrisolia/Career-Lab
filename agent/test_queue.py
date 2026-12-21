@@ -20,12 +20,12 @@ class QueueTest(unittest.TestCase):
             self.assertFalse(any(p.startswith("vault/documents/") for p in store.data))
             h=hashlib.sha256(a.read_bytes()).hexdigest()
             with self.assertRaises(ValueError):approve_queue(root,store,None,dict(manifestSha=sha,ids=[h]))
-            c=next(c for c in s["courses"] if h in c["docIds"]);c.update(status="Concluído",rhStatus="Enviado",institution="Test")
+            c=next(c for c in s["courses"] if h in c["docIds"]);c.update(status="Concluído",rhStatus="Pendente",institution="Test")
             sha=save_state(store,sha,salt,key,s)
             self.assertEqual(approve_queue(root,store,None,dict(manifestSha=sha,ids=[h])),0)
             self.assertFalse(a.exists());self.assertTrue((root/"2025"/a.name).exists());self.assertTrue(b.exists())
             _,_,_,s=load_manifest(store,None)
-            self.assertEqual(len(s["localQueue"]),1);self.assertEqual(sum(bool(d["path"]) for d in s["docs"]),1)
+            self.assertEqual(len(s["localQueue"]),1);self.assertEqual(sum(bool(d["path"]) for d in s["docs"]),1);self.assertEqual(next(c for c in s["courses"] if h in c["docIds"])["rhStatus"],"Pendente")
     def test_protocol_separation(self):
         store=FakeStore();calls=[]
         store.data["vault/sync-request.json"]=("legacy",b"{}")

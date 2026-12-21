@@ -33,7 +33,7 @@ try {
  const frames=await view.evaluate(e=>e.getAnimations().flatMap(a=>a.effect.getKeyframes()));
  assert(frames.some(k=>String(k.clipPath).includes('76%')));
  await page.waitForFunction(()=>!document.querySelector('#cl-view')?.dataset.transition);
- assert.equal(await view.locator('h2').first().textContent(),'Cursos e qualificações');
+ assert.equal(await view.locator('h2').first().textContent(),'Cursos e certificados');
  await page.evaluate(()=>{for(const n of ['Radar','Auditoria','Perfil'])document.querySelector('nav [data-menu="'+n+'"]').click();});
  await page.waitForFunction(()=>document.querySelector('#cl-view h2')?.textContent==='Perfil profissional'&&!document.querySelector('#cl-view')?.dataset.transition);
  assert.equal(await page.locator('nav [aria-current=page]').count(),1);
@@ -124,10 +124,12 @@ try {
  const creds=await open({width:1366,height:750},'reduce');
  creds.page.once('dialog',d=>d.accept());
  await creds.page.evaluate(()=>{location.hash='credential?id=digital-20261221-2&date=2000-01-01&kind=badge&lang=pt-BR&score=100&proofKind=transcript&proof=https%3A%2F%2Fexample.test%2Ftranscript&share=1'});
+ await creds.page.getByRole('button',{name:'Selos e credenciais',exact:true}).click();
  await creds.page.locator('.credential-card').first().waitFor();
  assert.match(await creds.page.locator('.credential-card').first().textContent(),/37min/);
  assert.equal(await creds.page.locator('.credential-card').first().getByRole('link',{name:/Consultar histórico oficial/}).getAttribute('href'),'https://example.test/transcript');
  assert.equal(await creds.page.locator('.credential-card .credential-icon').count()>0,true);
+ await creds.page.getByRole('button',{name:'Todos os cursos',exact:true}).click();await creds.page.getByLabel('Pesquisar cursos e documentos').fill('microsoft generativa');await creds.page.locator('.course-row').filter({hasText:'Introdução à IA generativa e aos agentes'}).waitFor();assert.equal(await creds.page.locator('.course-row').count(),1);await creds.page.getByRole('button',{name:'Documentos',exact:true}).click();assert.equal(await creds.page.getByLabel('Pesquisar cursos e documentos').inputValue(),'microsoft generativa');assert.equal(await creds.page.locator('nav [data-menu="Certificados"]').count(),0);
  await creds.page.locator('nav [data-menu="Currículo"]').click();
  await creds.page.getByRole('heading',{name:'Selos e credenciais digitais',exact:true}).waitFor();
  await creds.page.getByRole('button',{name:'EN',exact:true}).click();

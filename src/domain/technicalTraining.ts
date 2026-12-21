@@ -2,6 +2,7 @@ import type {Course,State,RadarItem} from './types.ts';
 import {normalized} from './review.ts';
 import {counted} from './courses.ts';
 const rules=[
+ {title:'Introdução à IA generativa e aos agentes',issuer:'microsoft',minutes:37,skills:['Inteligência artificial generativa — fundamentos','Grandes modelos de linguagem (LLMs) — fundamentos','Engenharia de prompts — fundamentos','Agentes de IA — fundamentos'],aliases:[]},
  {title:'Portfólio: Câmeras de leitura de placas veiculares (LPR)',issuer:'intelbras',minutes:40,skills:['Reconhecimento de placas veiculares (LPR)','Câmeras LPR'],aliases:['Portfólio de câmeras LPR']},
  {title:'Dominando LPR Intelbras',issuer:'intelbras',minutes:30,skills:['Reconhecimento de placas veiculares (LPR)'],aliases:[]},
  {title:'Programação de CLP Básico (GX Works3)',issuer:'mitsubishi',minutes:720,skills:['Programação de CLP','GX Works3 (CLP)'],aliases:[]},
@@ -12,7 +13,8 @@ const rules=[
 ];
 function rule(c:Course){return rules.find(r=>normalized(r.title)===normalized(c.title)&&c.minutes===r.minutes&&(!r.issuer||normalized(c.institution).includes(r.issuer)))}
 function archived(s:State,c:Course){return s.docs.some(d=>d.path&&(d.courseId===c.id||c.docIds.includes(d.id)))}
-export function evidencedTechnicalTopics(s:State){return [...new Set(s.courses.filter(c=>counted(c)&&archived(s,c)&&!!c.institution.trim()).flatMap(c=>rule(c)?.skills||[]))]}
+export function technicalTopicsForCourse(s:State,c:Course){return counted(c)&&archived(s,c)&&!!c.institution.trim()?rule(c)?.skills||[]:[]}
+export function evidencedTechnicalTopics(s:State){return [...new Set(s.courses.flatMap(c=>technicalTopicsForCourse(s,c)))]}
 export function enrichTechnicalTraining(s:State,verified:ReadonlySet<string>){
  let changes=0;
  const courses=s.courses.map(c=>{

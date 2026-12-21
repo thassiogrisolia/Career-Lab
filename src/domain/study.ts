@@ -32,7 +32,7 @@ export function reconcileStudy(s:State):State{
  let next=s;
  for(const c of s.courses.filter(x=>x.status==='Pendente de revisão'&&x.kind==='Individual')){
   const target=matchingCourse(next,c.title,c.completedOn,c.minutes);
-  if(target&&target.rhStatus!=='Pendente'&&c.docIds.length&&c.docIds.every(id=>next.docs.some(d=>d.id===id&&d.path)))next=mergeCourses(next,c.id,target.id);
+  if(target&&c.docIds.length&&c.docIds.every(id=>next.docs.some(d=>d.id===id&&d.path)))next=mergeCourses(next,c.id,target.id);
  }
  return next;
 }

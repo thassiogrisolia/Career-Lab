@@ -29,7 +29,7 @@ export function Curriculum({state,editProfile,vault}:{state:State;editProfile?:(
 
 export function CompleteProfile({cv,preview=false,shareToken}:{cv:ProfilePresentation;preview?:boolean;shareToken?:string}){
  const [lang,L]=useState<ProfileLanguage>('pt'),id=useId(),t=(s:string)=>profileText(s,lang,cv.englishTranslations||[]);
- const skill=cv.sections.find(s=>s.title==='Competências'),summary=cv.sections.find(s=>s.title==='Sobre');
+ const skill=cv.sections.find(s=>s.title==='Competências'),trainingTopics=cv.sections.find(s=>s.title==='Temas de capacitação comprovada')?.lines||[],sphereSkills=[...new Set([...(skill?.lines||[]),...trainingTopics])],summary=cv.sections.find(s=>s.title==='Sobre');
  const sections=cv.sections.filter(s=>s!==summary);
  const rankedGroups=orderQualificationGroups(cv.groups);
  const missingDuration=cv.totals.unknownDuration??cv.groups.flatMap(g=>g.courses).filter(c=>c.duration==='CH não informada'||c.duration==='0h 00min').length;
@@ -54,7 +54,7 @@ export function CompleteProfile({cv,preview=false,shareToken}:{cv:ProfilePresent
  <section id={id+'certificates'} className="panel cv-section"><h2>{t('Licenças, certificados e capacitações')}</h2><p className="muted">{cv.totals.count} {lang==='pt'?'cursos concluídos no histórico':'completed courses'} · {totalDuration}. {lang==='pt'?'Organizados por área e relevância profissional.':'Grouped by area and professional relevance.'}{missingDuration>0&&(lang==='pt'?' '+missingDuration+' curso(s) sem CH informada.':' '+missingDuration+' course(s) with duration not specified.')}{declaredOnlyDuration>0&&(lang==='pt'?' '+declaredOnlyDuration+' curso(s) em h/a sem conversão.':' '+declaredOnlyDuration+' course(s) with unconverted class hours.')}</p>{rankedGroups.map((g,index)=><details key={g.name} className="cv-course-group" open={index===0}><summary>{t(g.name)} · {g.courses.length}</summary>{g.courses.map(c=><div className="cv-course" key={c.id}><strong><CredentialTitle title={t(c.title)} credential={c.credential} lang={lang}/></strong><small>{c.institution} · {shownDuration(c.duration)} · {t(c.date)}</small></div>)}</details>)}</section>
  <PublicCredentialGallery courses={cv.groups.flatMap(g=>g.courses)} lang={lang} translate={t}/>
  {sections.filter(s=>s.title!=='Experiência profissional').map(section)}
- {skill&&<div id={id+'sphere'} className="cv-sphere-early"><SkillSphere skills={skill.lines} research={cv.research?.skills} courses={cv.groups.flatMap(g=>g.courses)}/></div>}
+ {sphereSkills.length>0&&<div id={id+'sphere'} className="cv-sphere-early"><SkillSphere skills={sphereSkills} research={cv.research?.skills} courses={cv.groups.flatMap(g=>g.courses)}/></div>}
  {!!cv.attachments?.some(d=>d.kind!=='defense')&&<section className="panel cv-section"><h2>{lang==='en'?'Authorized documents':'Documentos comprobatórios autorizados'}</h2>{cv.attachments.filter(d=>d.kind!=='defense').map(d=><SharedAttachment key={d.id} doc={d} token={shareToken} lang={lang}/>)}</section>}
  {cv.taught.length>0&&<section className="panel cv-section"><h2>{t('Treinamentos ministrados')}</h2>{cv.taught.map(c=><p key={c.id}>{t(c.line)}</p>)}</section>}</article></ProfileLanguageContext.Provider>;
 }

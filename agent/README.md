@@ -21,3 +21,6 @@ Extraia o ZIP acadêmico fornecido ao proprietário em `~TREINAMENTOS/Graduacao_
 
 ## V2.0.6 — Importação documental
 Para um ZIP auditado compatível, use `py agent/import_archive.py --zip CAMINHO_ZIP --root CAMINHO_TREINAMENTOS`. Os lançadores específicos dos pacotes privados podem baixar o agente automaticamente a partir de um commit fixado. O importador oficial mostra o plano e exige IMPORTAR. A verificação de originais remotos tenta até seis leituras quando a API retorna ausência; erros de integridade ou autenticação interrompem imediatamente. Não substitui arquivos divergentes nem dispensa a conferência do manifesto. A atualização do shell web não executa a importação local.
+
+## V2.3.0 — Controles independentes
+Atualize o agente para aceitar organização explicitamente autorizada de um curso concluído mesmo com RH pendente. O código mantém a conferência do manifesto, hash, destino e original remoto e não muda RH. Versões antigas ainda podem recusar a operação; a alternativa é Enviar comprovante diretamente no site, sem registrar entrega ao RH.

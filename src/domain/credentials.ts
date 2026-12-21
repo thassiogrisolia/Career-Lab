@@ -52,6 +52,12 @@ export function credentialShortcut(s:State,fragment:string,day=today()):{state:S
  const audited=recordDurationChange(s,c,'Carga horária da oferta do Radar, confirmada na revisão da conquista.');
  return {course:c,existing:!!old,state:{...audited,courses:old?s.courses.map(x=>x.id===c.id?c:x):[...s.courses,c],radar:s.radar.map(x=>x.id===item.id?{...x,status:'Concluído',progress:100}:x)}};
 }
+/** Pre-fill only issuer/catalog metadata for a uniquely identified detected Microsoft module. Completion, score, proof link and RH stay unchanged until confirmed. */
+export function suggestCredentialReview(s:State,c:Course):Course{
+ const matches=s.radar.filter(r=>r.url==='https://learn.microsoft.com/pt-br/training/modules/fundamentals-generative-ai/'&&r.minutes===37&&c.minutes===37&&institutionMatches(c.institution,r.institution)&&(filenameTitle(c.title,r)||s.docs.some(d=>(d.courseId===c.id||c.docIds.includes(d.id))&&filenameTitle(d.name,r))));
+ if(matches.length!==1||c.credential||c.kind!=='Individual')return c;
+ const r=matches[0];return {...c,title:r.title,institution:c.institution||'Microsoft Learn',category:c.category==='A classificar'?'TIC e dados':c.category,track:c.track||r.track,radarId:c.radarId||r.id,studyTracked:true,credential:{kind:'badge',language:'pt-BR',courseUrl:r.url,badgeUrl:'https://learn.microsoft.com/training/achievements/fundamentals-generative-ai.svg',proofKind:'transcript'}};
+}
 /** A filename may have issuer/date prefixes and duration suffix. Use only for an exact
  * normalized title inside the documented filename, same date and same minutes. */
 export function credentialFilenameMatches(s:State,c:Course,filename:string){

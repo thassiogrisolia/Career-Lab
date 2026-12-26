@@ -4,8 +4,8 @@ import {normalized} from './review.ts';
 
 // Fixed recruitment editorial order requested by the owner; not a proficiency rating.
 export const categoryPriority=[
- ['Formação acadêmica e científica',100],['Gestão e liderança',95],['TIC e dados',90],
- ['Infraestrutura rodoviária',85],['Segurança e operação',80],['Normas Regulamentadoras (NRs)',75],
+ ['TIC e dados',100],['Infraestrutura rodoviária',95],['Gestão e liderança',90],
+ ['Segurança e operação',85],['Normas Regulamentadoras (NRs)',80],['Formação acadêmica e científica',75],
  ['Processos corporativos',70],['Desenvolvimento humano',65],['Ética e compliance',60],
  ['Atendimento e serviços',55],['Educação financeira',50],['Meio ambiente',45],
  ['Responsabilidade social',40],['A classificar',0]

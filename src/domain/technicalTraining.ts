@@ -3,7 +3,7 @@ import {normalized} from './review.ts';
 import {counted} from './courses.ts';
 const rules=[
  {title:'Introdução à IA generativa',issuer:'google cloud',minutes:45,skills:['Inteligência artificial generativa — fundamentos'],aliases:['Introdução à IA generativa com Google Cloud']},
- {title:'Introdução a LLM (Grandes modelos de linguagem)',issuer:'google cloud',minutes:null,skills:['Grandes modelos de linguagem (LLMs) — fundamentos'],aliases:['Google Cloud - Introdução a LLM (Grandes modelos de linguagem)','Introdução aos grandes modelos de linguagem','Introdução a grandes modelos de linguagem','Introduction to Large Language Models']},
+ {title:'Introdução a LLM (Grandes modelos de linguagem)',issuer:'google cloud',minutes:null,skills:['Grandes modelos de linguagem (LLMs) — fundamentos'],aliases:['Google Cloud - Introdução a LLM (Grandes modelos de linguagem)','Introdução aos grandes modelos de linguagem','Introdução aos modelos de linguagem grandes','Introdução a grandes modelos de linguagem','Introduction to Large Language Models']},
  {title:'Introdução à IA generativa e aos agentes',issuer:'microsoft',minutes:37,skills:['Inteligência artificial generativa — fundamentos','Grandes modelos de linguagem (LLMs) — fundamentos','Engenharia de prompts — fundamentos','Agentes de IA — fundamentos'],aliases:[]},
  {title:'Portfólio: Câmeras de leitura de placas veiculares (LPR)',issuer:'intelbras',minutes:40,skills:['Reconhecimento de placas veiculares (LPR)','Câmeras LPR'],aliases:['Portfólio de câmeras LPR']},
  {title:'Dominando LPR Intelbras',issuer:'intelbras',minutes:30,skills:['Reconhecimento de placas veiculares (LPR)'],aliases:[]},
@@ -11,7 +11,7 @@ const rules=[
  {title:'IHM para Iniciantes',issuer:'mitsubishi',minutes:120,skills:['Interface homem-máquina (IHM)'],aliases:[]},
  {title:'CLP para Iniciantes',issuer:'mitsubishi',minutes:120,skills:['CLP'],aliases:[]},
  {title:'Configurando VLAN em cenários de CFTV',issuer:'intelbras',minutes:30,skills:['VLAN em CFTV'],aliases:[]},
- {title:'Introdução à Rede de Computadores',issuer:'',minutes:120,skills:['Fundamentos de redes de computadores'],aliases:[]}
+ {title:'Introdução à Rede de Computadores',issuer:'',minutes:120,skills:['Fundamentos de redes de computadores'],aliases:['Introdução às redes de computadores']}
 ];
 function rule(c:Course){return rules.find(r=>[r.title,...r.aliases].some(t=>normalized(t)===normalized(c.title))&&(r.minutes===null?c.minutes>0:c.minutes===r.minutes)&&(!r.issuer||normalized(c.institution).includes(r.issuer)))}
 const complementaryRules:{title:string;topic:string;category:string}[]=[
@@ -35,7 +35,7 @@ const complementaryRules:{title:string;topic:string;category:string}[]=[
  {title:'Crenças limitantes',topic:'Crenças limitantes',category:'Desenvolvimento humano'}
 ];
 function titleKey(c:Course){return normalized(c.title.replace(/\s+-\s+\d{4}-\d{2}-\d{2}(?:\s*\([^)]*\))?$/,''))}
-function complementaryRule(c:Course){return complementaryRules.find(r=>normalized(r.title)===titleKey(c))}
+function complementaryRule(c:Course){return complementaryRules.find(r=>normalized(r.title)===titleKey(c)||(titleKey(c)==='disc'&&normalized(r.title).startsWith('disc ')))}
 export function suggestTrainingReview(c:Course):Course{
  const r=complementaryRule(c);
  if(!r||c.status!=='Pendente de revisão'||c.kind!=='Individual')return c;

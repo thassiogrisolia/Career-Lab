@@ -30,7 +30,8 @@ export function Curriculum({state,editProfile,vault}:{state:State;editProfile?:(
 export function CompleteProfile({cv,preview=false,shareToken}:{cv:ProfilePresentation;preview?:boolean;shareToken?:string}){
  const [lang,L]=useState<ProfileLanguage>('pt'),id=useId(),t=(s:string)=>profileText(s,lang,cv.englishTranslations||[]);
  const skill=cv.sections.find(s=>s.title==='Competências'),trainingTopics=cv.sections.find(s=>s.title==='Temas de capacitação comprovada')?.lines||[],sphereSkills=[...new Set([...(skill?.lines||[]),...trainingTopics])],summary=cv.sections.find(s=>s.title==='Sobre');
- const sections=cv.sections.filter(s=>s!==summary);
+  // Training topics remain available to the skills sphere, not as a duplicate curriculum card.
+ const sections=cv.sections.filter(s=>s!==summary&&s.title!=='Temas de capacitação comprovada');
  const rankedGroups=orderQualificationGroups(cv.groups);
  const missingDuration=cv.totals.unknownDuration??cv.groups.flatMap(g=>g.courses).filter(c=>c.duration==='CH não informada'||c.duration==='0h 00min').length;
  const declaredOnlyDuration=cv.totals.declaredOnlyDuration??0;

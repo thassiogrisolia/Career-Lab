@@ -27,6 +27,8 @@ export function presentedCredential(c:Course,external:boolean):PresentedCredenti
  const show=!external||x.shareProof===true;
  return {kind:x.kind,...(x.language?{language:x.language}:{}),...(x.score!==undefined?{score:x.score}:{}),...(httpsLink(x.courseUrl)?{courseUrl:httpsLink(x.courseUrl)}:{}),...(show?{proofKind:x.proofKind,...(x.id?{id:x.id}:{}),...(httpsLink(c.validationUrl)?{proofUrl:httpsLink(c.validationUrl)}:{}),...(httpsLink(x.badgeUrl)?{badgeUrl:httpsLink(x.badgeUrl)}:{})}:{})};
 }
+/** The résumé showcase is for digital distinctions; ordinary certificates stay in the qualification list and admin archive. */
+export function showcaseCredential(value?:Pick<Credential,'kind'>):boolean{return !!value&&value.kind!=='certificate'&&credentialKinds.includes(value.kind)}
 export function credentialCourses(s:State){return s.courses.filter(c=>counted(c)&&!!c.credential&&credentialKinds.includes(c.credential.kind));}
 function institutionMatches(a:string,b:string){const x=normalized(a),y=normalized(b);return !x||x===y||x.startsWith(y+' ')||y.startsWith(x+' ')}
 function filenameTitle(raw:string,item:RadarItem){const n=normalized(raw),t=normalized(item.title),i=normalized(item.institution);return n===t||n.includes(i+' '+t+' ')||n.endsWith(i+' '+t)}

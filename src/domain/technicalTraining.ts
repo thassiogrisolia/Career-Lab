@@ -2,6 +2,8 @@ import type {Course,State,RadarItem} from './types.ts';
 import {normalized} from './review.ts';
 import {counted} from './courses.ts';
 const rules=[
+ {title:'Introdução à IA generativa',issuer:'google cloud',minutes:45,skills:['Inteligência artificial generativa — fundamentos'],aliases:['Introdução à IA generativa com Google Cloud']},
+ {title:'Introdução a LLM (Grandes modelos de linguagem)',issuer:'google cloud',minutes:null,skills:['Grandes modelos de linguagem (LLMs) — fundamentos'],aliases:['Google Cloud - Introdução a LLM (Grandes modelos de linguagem)','Introdução aos grandes modelos de linguagem','Introdução a grandes modelos de linguagem','Introduction to Large Language Models']},
  {title:'Introdução à IA generativa e aos agentes',issuer:'microsoft',minutes:37,skills:['Inteligência artificial generativa — fundamentos','Grandes modelos de linguagem (LLMs) — fundamentos','Engenharia de prompts — fundamentos','Agentes de IA — fundamentos'],aliases:[]},
  {title:'Portfólio: Câmeras de leitura de placas veiculares (LPR)',issuer:'intelbras',minutes:40,skills:['Reconhecimento de placas veiculares (LPR)','Câmeras LPR'],aliases:['Portfólio de câmeras LPR']},
  {title:'Dominando LPR Intelbras',issuer:'intelbras',minutes:30,skills:['Reconhecimento de placas veiculares (LPR)'],aliases:[]},
@@ -11,15 +13,42 @@ const rules=[
  {title:'Configurando VLAN em cenários de CFTV',issuer:'intelbras',minutes:30,skills:['VLAN em CFTV'],aliases:[]},
  {title:'Introdução à Rede de Computadores',issuer:'',minutes:120,skills:['Fundamentos de redes de computadores'],aliases:[]}
 ];
-function rule(c:Course){return rules.find(r=>normalized(r.title)===normalized(c.title)&&c.minutes===r.minutes&&(!r.issuer||normalized(c.institution).includes(r.issuer)))}
+function rule(c:Course){return rules.find(r=>[r.title,...r.aliases].some(t=>normalized(t)===normalized(c.title))&&(r.minutes===null?c.minutes>0:c.minutes===r.minutes)&&(!r.issuer||normalized(c.institution).includes(r.issuer)))}
+const complementaryRules:{title:string;topic:string;category:string}[]=[
+ {title:'Linguagem corporal',topic:'Linguagem corporal',category:'Desenvolvimento humano'},
+ {title:'Feedback',topic:'Feedback',category:'Gestão e liderança'},
+ {title:'Informática Básica Windows',topic:'Windows — fundamentos',category:'TIC e dados'},
+ {title:'Análise SWOT pessoal',topic:'Análise SWOT pessoal',category:'Desenvolvimento humano'},
+ {title:'Técnicas para falar em público',topic:'Técnicas para falar em público',category:'Desenvolvimento humano'},
+ {title:'ISO 14001',topic:'ISO 14001 — fundamentos',category:'Meio ambiente'},
+ {title:'Sustentabilidade no ambiente corporativo',topic:'Sustentabilidade corporativa',category:'Meio ambiente'},
+ {title:'Excel Intermediário',topic:'Excel — nível intermediário (capacitação)',category:'TIC e dados'},
+ {title:'Excel Básico',topic:'Excel — fundamentos',category:'TIC e dados'},
+ {title:'Introdução à CIPA (Comissão Interna de Prevenção de Acidentes)',topic:'CIPA — fundamentos',category:'Segurança e operação'},
+ {title:'DISC Dominância (D), Influência (I), Estabilidade (S) e Conformidade (C)',topic:'DISC — fundamentos',category:'Desenvolvimento humano'},
+ {title:'Síndrome de Burnout - conheça e previna-se',topic:'Prevenção de burnout',category:'Segurança e operação'},
+ {title:'Saúde do Trabalhador',topic:'Saúde do trabalhador',category:'Segurança e operação'},
+ {title:'Mantendo um ambiente de trabalho organizado',topic:'Organização do ambiente de trabalho',category:'Desenvolvimento humano'},
+ {title:'Organização pessoal',topic:'Organização pessoal',category:'Desenvolvimento humano'},
+ {title:'Hábitos de leitura',topic:'Hábitos de leitura',category:'Desenvolvimento humano'},
+ {title:'Foco, concentração e atenção',topic:'Foco e concentração',category:'Desenvolvimento humano'},
+ {title:'Crenças limitantes',topic:'Crenças limitantes',category:'Desenvolvimento humano'}
+];
+function titleKey(c:Course){return normalized(c.title.replace(/\s+-\s+\d{4}-\d{2}-\d{2}(?:\s*\([^)]*\))?$/,''))}
+function complementaryRule(c:Course){return complementaryRules.find(r=>normalized(r.title)===titleKey(c))}
+export function suggestTrainingReview(c:Course):Course{
+ const r=complementaryRule(c);
+ if(!r||c.status!=='Pendente de revisão'||c.kind!=='Individual')return c;
+ return {...c,title:r.title,category:c.category==='A classificar'?r.category:c.category};
+}
 function archived(s:State,c:Course){return s.docs.some(d=>d.path&&(d.courseId===c.id||c.docIds.includes(d.id)))}
-export function technicalTopicsForCourse(s:State,c:Course){return counted(c)&&archived(s,c)&&!!c.institution.trim()?rule(c)?.skills||[]:[]}
+export function technicalTopicsForCourse(s:State,c:Course){return counted(c)&&archived(s,c)&&!!c.institution.trim()?rule(c)?.skills||(complementaryRule(c)?[complementaryRule(c)!.topic]:[]):[]}
 export function evidencedTechnicalTopics(s:State){return [...new Set(s.courses.flatMap(c=>technicalTopicsForCourse(s,c)))]}
 export function enrichTechnicalTraining(s:State,verified:ReadonlySet<string>){
  let changes=0;
  const courses=s.courses.map(c=>{
   const r=rule(c);if(!r||!counted(c)||!c.institution.trim()||!s.docs.some(d=>d.path&&verified.has(d.id)&&(d.courseId===c.id||c.docIds.includes(d.id))))return c;
-  const matches=s.radar.filter(x=>[r.title,...r.aliases].some(t=>normalized(t)===normalized(x.title))&&x.minutes===r.minutes&&(!r.issuer||normalized(x.institution).includes(r.issuer)));
+  const matches=s.radar.filter(x=>[r.title,...r.aliases].some(t=>normalized(t)===normalized(x.title))&&(r.minutes===null?x.minutes===c.minutes:x.minutes===r.minutes)&&(!r.issuer||normalized(x.institution).includes(r.issuer)));
   const radarId=c.radarId||(matches.length===1?matches[0].id:undefined);
   const patch={...c,category:c.category==='A classificar'?'TIC e dados':c.category,track:c.track||'TIC' as const,radarId};
   if(patch.category!==c.category||patch.track!==c.track||patch.radarId!==c.radarId)changes++;

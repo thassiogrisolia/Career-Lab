@@ -3,6 +3,14 @@ import {skillKey} from './academicPortfolio.ts';
 export type SphereNode={id:string;label:string;group:string;groupTitle:string;x:number;y:number;z:number};
 export type SphereEdge={a:string;b:string;reason:string;type:'application'|'affinity'};
 const relations:[RegExp,RegExp,string][]=[
+ [/iso 14001/,/sustentabilidade corporativa|gestao ambiental/,'Gestão ambiental e sustentabilidade'],
+ [/\bcipa\b/,/saude do trabalhador|seguranca do trabalho/,'Prevenção de acidentes e saúde ocupacional'],
+ [/prevencao de burnout/,/saude do trabalhador|organizacao pessoal/,'Temas de saúde e organização no trabalho'],
+ [/linguagem corporal/,/falar em publico|oratoria|feedback/,'Comunicação verbal e não verbal'],
+ [/feedback/,/\bdisc\b|lideranca|gestao de pessoas/,'Comunicação e desenvolvimento de pessoas'],
+ [/organizacao pessoal|organizacao do ambiente de trabalho/,/foco e concentracao|gestao do tempo|habitos de leitura/,'Hábitos, organização e produtividade pessoal'],
+ [/analise swot pessoal/,/planejamento pessoal|crencas limitantes/,'Reflexão e desenvolvimento pessoal'],
+ [/excel fundamentos/,/excel nivel intermediario/,'Progressão temática no estudo de planilhas'],
  [/inteligencia artificial generativa|modelos de linguagem|llms/,/modelos de linguagem|llms|engenharia de prompts|agentes de ia/,'Fundamentos de IA generativa e agentes'],
  [/\b(?:ihm|hmi)\b|interface homem maquina/,/\b(?:clp|clps|plc|gx works ?3)\b|automacao industrial|portas e protocolos de comunicacao industrial/,'Integração entre controle industrial e interface de operação'],
  [/\b(?:ihm|hmi)\b|interface homem maquina/,/criacao de telas|registro de dados|data logging|monitoramento|dashboard/,'Visualização operacional e registro de dados'],
@@ -66,8 +74,19 @@ export function buildSkillSphere(skills:string[]){
  // Semantic links first; domain affinity is weaker. Do not force unrelated nodes together.
  const tokens=(s:string)=>new Set(s.split(' ').filter(t=>t.length>3&&!['para','pela','pelo','sistemas','gestao','tecnico','tecnica','profissional'].includes(t)));
  for(const a of nodes){const at=tokens(a.id);const candidates=nodes.filter(b=>b.id!==a.id).map(b=>({b,score:[...tokens(b.id)].filter(x=>at.has(x)).length})).filter(x=>x.score>0).sort((b,c)=>c.score-b.score||b.b.id.localeCompare(c.b.id));for(const x of candidates.slice(0,2))add(a,x.b,'Vocabulário técnico em comum','affinity');
- if(a.group!=='other'&&!edges.some(e=>e.a===a.id||e.b===a.id)){const peer=nodes.filter(b=>b.id!==a.id&&b.group===a.group).sort((b,c)=>b.id.localeCompare(c.id))[0];if(peer)add(a,peer,'Afinidade de área: '+a.groupTitle,'affinity')}}
+ }
  return {nodes,edges,groups:groups.map(g=>({id:g.id,title:g.title}))};
+}
+/** Sparse overview, not a deletion of semantic connections. Focus retains all incident edges. */
+export function overviewSphereEdges(edges:readonly SphereEdge[],limit=3){
+ const degree=new Map<string,number>(), result:SphereEdge[]=[], chosen=new Set<SphereEdge>();
+ const count=(id:string)=>degree.get(id)||0;
+ const add=(e:SphereEdge)=>{chosen.add(e);result.push(e);degree.set(e.a,count(e.a)+1);degree.set(e.b,count(e.b)+1)};
+ const ordered=[...edges].sort((a,b)=>Number(b.type==='application')-Number(a.type==='application')||a.a.localeCompare(b.a)||a.b.localeCompare(b.b));
+ // Give more skills at least one visible connection before adding secondary links.
+ for(const e of ordered)if((!count(e.a)||!count(e.b))&&count(e.a)<limit&&count(e.b)<limit)add(e);
+ for(const e of ordered)if(!chosen.has(e)&&count(e.a)<limit&&count(e.b)<limit)add(e);
+ return result;
 }
 export function projectNode(n:SphereNode,yaw:number,pitch:number){
  const x=n.x*Math.cos(yaw)+n.z*Math.sin(yaw),z=-n.x*Math.sin(yaw)+n.z*Math.cos(yaw);

@@ -3,11 +3,12 @@ import {excludedHash} from '../domain/review.ts';
 import type {State,Course,Certificate} from '../domain/types.ts';
 import type {Vault} from './vault.ts';
 import {hash} from './crypto.ts';
-import {validateCredential} from '../domain/credentials.ts';
+import {detectCredentialEvidence,suggestedCredential} from '../domain/credentialEvidence.ts';
+import {validateCredential,type Credential} from '../domain/credentials.ts';
 import {extract} from './documents.ts';
 import {suggestCertificate,certificateYear,documentPath} from '../domain/certificateIntake.ts';
 import {blankCourse,safeLink,validateCourse} from '../domain/courses.ts';
-export type Intake={id:string;name:string;mime:string;bytes:Uint8Array;course:Course;excerpt:string;existingId:string;duplicate:boolean;qr:string};
+export type Intake={id:string;name:string;mime:string;bytes:Uint8Array;course:Course;excerpt:string;existingId:string;duplicate:boolean;qr:string;suggestedCredential?:Credential};
 export async function inspectCertificate(file:File,state:State):Promise<Intake>{
  if(!/\.(pdf|png|jpe?g|webp)$/i.test(file.name)||file.size<=0||file.size>10*1024*1024)throw Error('Selecione um PDF, PNG, JPG ou WEBP de até 10 MB.');
  const bytes=new Uint8Array(await file.arrayBuffer()),id=await hash(bytes);
@@ -15,8 +16,9 @@ export async function inspectCertificate(file:File,state:State):Promise<Intake>{
  const existing=state.docs.find(d=>d.id===id),linked=state.courses.find(c=>c.id===existing?.courseId);
  const info=existing?.path?{text:'',qr:existing.validationUrl}:await extract(bytes,mime);
  const s=suggestCertificate(file.name,info.text,info.qr);
- const course=linked?structuredClone(linked):{...blankCourse(),title:s.title,institution:s.institution,completedOn:s.completedOn,minutes:s.minutes,validationUrl:s.validationUrl,status:'Pendente de revisão' as const,verification:info.qr?'QR lido':'Pendente'};
- return {id,name:file.name,mime,bytes,course,excerpt:s.textExcerpt,existingId:linked?.id||matchingCourse(state,s.title,s.completedOn,s.minutes)?.id||'',duplicate:!!existing?.path,qr:info.qr};
+ const credential=suggestedCredential(detectCredentialEvidence(info.text));
+ const course=linked?structuredClone(linked):{...blankCourse(),credential,title:s.title,institution:s.institution,completedOn:s.completedOn,minutes:s.minutes,validationUrl:s.validationUrl,status:'Pendente de revisão' as const,verification:info.qr?'QR lido':'Pendente'};
+ return {id,name:file.name,mime,bytes,course,excerpt:s.textExcerpt,existingId:linked?.id||matchingCourse(state,s.title,s.completedOn,s.minutes)?.id||'',duplicate:!!existing?.path,qr:info.qr,suggestedCredential:credential};
 }
 export async function commitCertificate(item:Intake,course:Course,existingId:string,state:State,vault:Vault){
  if(state.schoolDocs?.some(d=>d.id===item.id))throw Error('Este arquivo já está em Acadêmico → Comprovantes escolares.');
@@ -37,7 +39,7 @@ export async function commitCertificate(item:Intake,course:Course,existingId:str
  if(old)s.docs=s.docs.map(x=>x.id===d.id?d:x);else s.docs.push(d);
  s.courses=s.courses.map(x=>({...x,docIds:x.docIds.filter(id=>id!==d.id)}));
  const target=s.courses.find(x=>x.id===c.id);
- if(target){target.docIds=[...new Set([...target.docIds,d.id])];if(!target.validationUrl)target.validationUrl=d.validationUrl;}
+ if(target){target.docIds=[...new Set([...target.docIds,d.id])];if(!target.validationUrl)target.validationUrl=d.validationUrl;if(!target.credential&&item.suggestedCredential&&!state.docs.some(other=>other.path&&(other.courseId===target.id||target.docIds.includes(other.id))))target.credential=item.suggestedCredential;}
  else{s.courses.push({...c,rhStatus:c.kind==='Individual'?(c.rhStatus||'Pendente'):c.rhStatus,docIds:[d.id]});}
  return {state:s,duplicate:false};
 }

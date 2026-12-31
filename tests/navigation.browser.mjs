@@ -125,6 +125,7 @@ try {
  await select('Vencimentos').click();await page.locator('.course-expiry .expiry-date').first().waitFor();assert.equal(await page.locator('.course-expiry .expiry-date').count(),2);
  await select('Auditoria').click();
  await page.getByText('teste.pdf',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Revisar credenciais do acervo',exact:true}).waitFor();
  // Reuse the existing public presenter portrait locally and retain empty-profile initials.
  await select('Perfil').click();
  await page.getByText('Nome completo',{exact:true}).waitFor();

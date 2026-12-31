@@ -4,12 +4,12 @@ import {validDate} from './certificateIntake.ts';
 import {recordDurationChange} from './durationAudit.ts';
 import {normalized} from './review.ts';
 
-export const credentialKinds=['certificate','badge','trophy','certification','applied-skills'] as const;
+export const credentialKinds=['certificate','participation','badge','trophy','certification','applied-skills'] as const;
 export type CredentialKind=typeof credentialKinds[number];
 export type ProofKind='transcript'|'individual'|'profile';
 export type Credential={kind:CredentialKind;language?:'pt-BR'|'en';score?:number;id?:string;badgeUrl?:string;courseUrl?:string;proofKind?:ProofKind;shareProof?:boolean};
 export type PresentedCredential=Omit<Credential,'shareProof'> & {proofUrl?:string};
-const labels:Record<CredentialKind,[string,string]>={certificate:['Certificado de conclusão','Certificate of completion'],badge:['Selo digital','Digital badge'],trophy:['Troféu de aprendizagem','Learning trophy'],certification:['Certificação profissional','Professional certification'],'applied-skills':['Credencial de habilidades aplicadas','Applied Skills credential']};
+const labels:Record<CredentialKind,[string,string]>={certificate:['Certificado de conclusão','Certificate of completion'],participation:['Certificado de participação','Certificate of participation'],badge:['Selo digital','Digital badge'],trophy:['Troféu de aprendizagem','Learning trophy'],certification:['Certificação profissional','Professional certification'],'applied-skills':['Credencial de habilidades aplicadas','Applied Skills credential']};
 export function credentialLabel(kind:CredentialKind,lang:'pt'|'en'='pt'){return labels[kind]?.[lang==='en'?1:0]||''}
 export function proofLabel(kind:ProofKind|undefined,lang:'pt'|'en'='pt'){return kind==='transcript'?(lang==='en'?'View official transcript':'Consultar histórico oficial'):kind==='profile'?(lang==='en'?'View issuer profile':'Consultar perfil no emissor'):(lang==='en'?'View issuer credential':'Consultar credencial no emissor')}
 export function httpsLink(value?:string){if(!value)return '';const url=safeLink(value);if(!url)return '';const parsed=new URL(url);return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&url.length<=2048?url:''}
@@ -28,7 +28,7 @@ export function presentedCredential(c:Course,external:boolean):PresentedCredenti
  return {kind:x.kind,...(x.language?{language:x.language}:{}),...(x.score!==undefined?{score:x.score}:{}),...(httpsLink(x.courseUrl)?{courseUrl:httpsLink(x.courseUrl)}:{}),...(show?{proofKind:x.proofKind,...(x.id?{id:x.id}:{}),...(httpsLink(c.validationUrl)?{proofUrl:httpsLink(c.validationUrl)}:{}),...(httpsLink(x.badgeUrl)?{badgeUrl:httpsLink(x.badgeUrl)}:{})}:{})};
 }
 /** The résumé showcase is for digital distinctions; ordinary certificates stay in the qualification list and admin archive. */
-export function showcaseCredential(value?:Pick<Credential,'kind'>):boolean{return !!value&&value.kind!=='certificate'&&credentialKinds.includes(value.kind)}
+export function showcaseCredential(value?:Pick<Credential,'kind'>):boolean{return !!value&&value.kind!=='certificate'&&value.kind!=='participation'&&credentialKinds.includes(value.kind)}
 export function credentialCourses(s:State){return s.courses.filter(c=>counted(c)&&!!c.credential&&credentialKinds.includes(c.credential.kind));}
 function institutionMatches(a:string,b:string){const x=normalized(a),y=normalized(b);return !x||x===y||x.startsWith(y+' ')||y.startsWith(x+' ')}
 function filenameTitle(raw:string,item:RadarItem){const n=normalized(raw),t=normalized(item.title),i=normalized(item.institution);return n===t||n.includes(i+' '+t+' ')||n.endsWith(i+' '+t)}

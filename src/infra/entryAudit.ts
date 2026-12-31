@@ -1,10 +1,11 @@
+import {detectCredentialEvidence,type CredentialEvidence} from '../domain/credentialEvidence.ts';
 import type {State} from '../domain/types.ts';
 import type {Vault} from './vault.ts';
 import {vaultReferences,missingProof,explicitCertificateFields} from '../domain/entryAudit.ts';
-export type EntryReport={verified:Set<string>;checked:number;issues:string[];missing:string[];inventory:boolean;textChecked:number};
+export type EntryReport={verified:Set<string>;checked:number;issues:string[];missing:string[];inventory:boolean;textChecked:number;credentialEvidence:Map<string,CredentialEvidence>};
 export async function inspectVault(s:State,vault:Vault,active:()=>boolean,readText?:(bytes:Uint8Array)=>Promise<string>):Promise<EntryReport>{
  const refs=vaultReferences(s),unique=new Map(refs.map(d=>[d.path+'|'+d.id,d]));
- const issues:string[]=[],verified=new Set<string>();let checked=0,inventory=false,textChecked=0;const orphanPaths:string[]=[];
+ const issues:string[]=[],verified=new Set<string>(),credentialEvidence=new Map<string,CredentialEvidence>();let checked=0,inventory=false,textChecked=0;const orphanPaths:string[]=[];
  try{
   const paths=await vault.listDocumentPaths();
   const expected=new Set(refs.map(d=>d.path));const actual=new Set(paths);
@@ -18,7 +19,7 @@ export async function inspectVault(s:State,vault:Vault,active:()=>boolean,readTe
   if(bytes.length!==d.size&&d.size>0)issues.push(d.name+' — tamanho cadastrado divergente, SHA-256 conferido.');
   verified.add(d.id);
   if(readText&&d.mime==='application/pdf'&&s.docs.some(x=>x.id===d.id&&x.path===d.path)){
-   try{const text=await readText(bytes);if(text.trim()){textChecked++;const fields=explicitCertificateFields(text);
+   try{const text=await readText(bytes);if(text.trim()){textChecked++;credentialEvidence.set(d.id,detectCredentialEvidence(text));const fields=explicitCertificateFields(text);
     const courses=s.courses.filter(c=>c.docIds.includes(d.id)||s.docs.some(x=>x.id===d.id&&x.courseId===c.id));
     if(courses.length===1){const c=courses[0];
      if(fields.minutes!==undefined&&c.hoursUnit!=='ha'&&c.minutes!==fields.minutes)issues.push(c.title+' — carga explícita no PDF: '+fields.minutes+' min; cadastro: '+c.minutes+' min. Conferir antes de corrigir.');
@@ -29,7 +30,7 @@ export async function inspectVault(s:State,vault:Vault,active:()=>boolean,readTe
  }catch{issues.push(d.name+' — original no GitHub não confirmado (acesso, ausência ou integridade).')}finally{checked++}}}
  await Promise.all([worker(),worker(),worker()]);
  for(const path of orphanPaths){if(!active())break;const id=path.split('/').pop()!.replace(/\.bin$/,'');try{await vault.document(path,id)}catch{issues.push('Objeto sem vínculo no GitHub com integridade não confirmada: '+id.slice(0,12)+'…')}finally{checked++}}
- return {verified,checked,issues,missing:missingProof(s),inventory,textChecked};
+ return {verified,checked,issues,missing:missingProof(s),inventory,textChecked,credentialEvidence};
 }
 export function recordEntryAudit(report:EntryReport,local:string,changes:number){
  // Only technical counts in browser storage; no credentials, titles or document content.

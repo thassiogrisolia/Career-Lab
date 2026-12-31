@@ -4,6 +4,7 @@ import type {Intake} from '../infra/intake.ts';
 import {inspectCertificate} from '../infra/intake.ts';
 import {categories,duration} from '../domain/courses.ts';
 import {Field,Panel,LinkOut} from './common.tsx';
+import {credentialLabel} from '../domain/credentials.ts';
 import {CredentialFields} from './Credentials.tsx';
 export function CertificateUpload({state,submit,showDoc,initialCourseId=''}:{state:State;submit:(i:Intake,c:Course,existing:string)=>Promise<void>;showDoc:(id:string)=>void;initialCourseId?:string}){
  const [item,I]=useState<Intake|null>(null),[course,C]=useState<Course|null>(null),[existing,X]=useState(''),[error,E]=useState(''),[working,W]=useState(false),[preview,U]=useState('');
@@ -16,7 +17,7 @@ export function CertificateUpload({state,submit,showDoc,initialCourseId=''}:{sta
  {item.duplicate?<><p>Este arquivo já existe no cofre (SHA-256 idêntico). Nenhum novo registro será criado.</p><button onClick={()=>{showDoc(item.id);I(null)}}>Visualizar existente</button></>:<>
  {preview&&(item.mime==='application/pdf'?<p><a href={preview} target="_blank" rel="noopener noreferrer">Abrir PDF original ↗</a></p>:<img src={preview} alt="Prévia do certificado" style={{maxWidth:'100%',maxHeight:240,objectFit:'contain'}}/>)}
  <Field label="Vincular a curso existente (opcional)"><select value={existing} onChange={e=>X(e.target.value)}><option value="">Cadastrar novo curso</option>{state.courses.map(c=><option key={c.id} value={c.id}>{c.title} — {c.completedOn}</option>)}</select></Field>
- {existing?<p>O documento será associado à capacitação selecionada, sem duplicar suas horas nem alterar a situação de RH. Ano: {state.courses.find(c=>c.id===existing)?.completedOn.slice(0,4)||'a confirmar'}</p>:<div className="formgrid">
+ {existing?<><p>O documento será associado à capacitação selecionada, sem duplicar suas horas nem alterar a situação de RH. Ano: {state.courses.find(c=>c.id===existing)?.completedOn.slice(0,4)||'a confirmar'}</p>{item.suggestedCredential&&!state.courses.find(c=>c.id===existing)?.credential&&<p className="muted">Tipo sugerido pelo original: {credentialLabel(item.suggestedCredential.kind)}. Será adotado apenas se não houver outro original arquivado; os demais casos entram na auditoria.</p>}</>:<div className="formgrid">
  <Field label="Curso"><input value={course.title} onChange={e=>patch({title:e.target.value})}/></Field><Field label="Instituição"><input value={course.institution} onChange={e=>patch({institution:e.target.value})}/></Field>
  <Field label="Conclusão (define a pasta anual)"><input type="date" value={course.completedOn} onChange={e=>patch({completedOn:e.target.value})}/></Field>
  <Field label="Minutos"><input type="number" min="0" value={course.minutes} onChange={e=>patch({minutes:Number(e.target.value)})}/><small>{duration(course.minutes)}</small></Field>
@@ -25,7 +26,7 @@ export function CertificateUpload({state,submit,showDoc,initialCourseId=''}:{sta
  <Field label="Status"><select value={course.status} onChange={e=>patch({status:e.target.value as Course['status']})}><option>Pendente de revisão</option><option>Concluído</option></select></Field>
  <Field label="Link de validação"><input value={course.validationUrl} onChange={e=>patch({validationUrl:e.target.value})}/></Field>
  </div>}
- {!existing&&<CredentialFields course={course} patch={patch}/>}
+ {!existing&&<><CredentialFields course={course} patch={patch}/>{!course.credential&&<p className="muted">Tipo de credencial não identificado automaticamente. Confira o documento e classifique, se houver evidência; caso contrário, deixe pendente para a auditoria.</p>}</>}
  <p><LinkOut url={item.qr} label="QR encontrado — consultar emissor"/></p>
  {item.excerpt?<details><summary>Texto extraído (conferir)</summary><p>{item.excerpt}</p></details>:<p className="muted">Sem texto digital extraível. Confira os campos manualmente na prévia.</p>}
  <p className="muted">A extração é sugestiva, não valida a autenticidade. O agente Windows poderá baixar o original para a pasta anual.</p>

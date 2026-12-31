@@ -1,6 +1,9 @@
-import type {ReactNode} from 'react';import {safeLink} from '../domain/courses.ts';
+import type {ReactNode} from 'react';import type {Course} from '../domain/types.ts';import {dateBr,safeLink,validity} from '../domain/courses.ts';
 export function Panel({title,children}:{title:string;children:ReactNode}){return <section className="panel"><h2>{title}</h2>{children}</section>}
 export function Tag({value}:{value:string}){const color=({'Vigente':'good','A vencer':'warn','Vencido / renovado':'renewed','Vencido':'bad','Autenticado pelo emissor':'good','Integridade válida':'warn','QR lido':'warn','Pendente':'neutral','Pendente de revisão':'warn'} as Record<string,string>)[value]||'neutral';return <span className={'tag '+color}>{value||'Não informado'}</span>}
 export function LinkOut({url,label='Abrir link',accessibleLabel}:{url:string;label?:string;accessibleLabel?:string}){const safe=safeLink(url);return safe?<a href={safe} target="_blank" rel="noopener noreferrer" aria-label={accessibleLabel} title={accessibleLabel}>{label} ↗</a>:<span className="muted">Sem link informado</span>}
 export function Field({label,children}:{label:string;children:ReactNode}){return <label className="field"><span>{label}</span>{children}</label>}
 export function Empty({text='Nenhum registro encontrado.'}:{text?:string}){return <p className="muted">{text}</p>}
+
+export function ExpiryDate({date,status}:{date:string;status:string}){if(!date)return null;return <time className={'expiry-date'+(status==='Vencido'?' expiry-date-overdue':'')} dateTime={date} aria-label={'Vencimento: '+dateBr(date)} title="Vencimento">{dateBr(date)}</time>}
+export function CourseValidity({course,all}:{course:Course|undefined;all:Course[]}){if(!course?.expiresOn)return null;const status=validity(course,all);return <div className="expiry-line"><Tag value={status}/><ExpiryDate date={course.expiresOn} status={status}/></div>}

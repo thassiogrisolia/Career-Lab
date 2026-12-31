@@ -9,3 +9,10 @@
 /* A single vertical rhythm and left-aligned icon column, even for the combined menu. */
 nav.cl-nav button[data-menu]{justify-content:flex-start;gap:9px;padding:9px 10px;min-height:42px;font-size:13px;white-space:nowrap;text-align:left}nav.cl-nav button[data-menu]>span{flex:0 0 22px;min-width:22px;text-align:center;font-size:17px;line-height:1}
 @media(max-width:760px){nav.cl-nav button[data-menu]{min-height:36px;padding:6px 9px;font-size:12px;gap:5px}nav.cl-nav button[data-menu]>span{flex-basis:16px;min-width:16px;font-size:15px}}
+
+/* Expiry dates: right aligned, with tabular digits; theme-safe overdue emphasis. */
+.expiry-line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.expiry-priority-row>span{min-width:0;overflow-wrap:anywhere}
+.expiry-date{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;white-space:nowrap;flex-shrink:0}
+.expiry-date-overdue{color:#f5a6a6}
+.light .expiry-date-overdue{color:#9b2929}

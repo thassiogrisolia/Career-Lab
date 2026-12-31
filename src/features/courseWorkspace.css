@@ -76,3 +76,14 @@
  .course-row-actions button,.course-action-link a{min-height:35px;padding:6px 8px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.course-table .course-row{transition:none}}
+
+/* Dedicated expiry column keeps each recorded date aligned, independent of title or status length. */
+.course-table.course-has-expiry .course-column-info,.course-table.course-has-expiry .course-row>.course-info{grid-template-columns:minmax(0,1fr) var(--ch-col) var(--status-col) 91px}
+.course-table .course-expiry-heading,.course-expiry-cell{text-align:right}
+.course-expiry-cell{min-width:0;justify-self:end}
+@media(max-width:760px){
+ .course-table.course-has-expiry .course-row>.course-info{grid-template-columns:minmax(0,1fr) 94px}
+ .course-table.course-has-expiry .course-ident{grid-row:1/4}
+ .course-expiry-cell{grid-column:2;grid-row:3;align-self:start}
+ .course-expiry-cell:empty{display:none}
+}

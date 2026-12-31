@@ -11,8 +11,9 @@ export function detectCredentialEvidence(text:string):CredentialEvidence{
  /\b(?:certifica(?:mos)? que|certificamos|certifies that|this is to certify)\b.{0,300}\b(?:concluiu|completou|completed)\b.{0,180}\b(?:curso|treinamento|course|training)\b/.test(n);
  const participation=/\b(?:certificado de participacao|certificate of participation|certificate of attendance)\b/.test(n)||
  /\b(?:certifica(?:mos)? que|certificamos|certifies that|this is to certify)\b.{0,300}\b(?:participou|participated|attended)\b.{0,160}\b(?:evento|congresso|seminario|oficina|workshop|encontro|curso|treinamento|conference|event|course|training)\b/.test(n);
+ const declaration=/\b(?:declaracao de participacao|statement of participation)\b/.test(n);
  if(complete)kinds.add('certificate');
- if(participation)kinds.add('participation');
+ if(declaration)kinds.add('declaration');else if(participation&&(!complete||/\b(?:certificado de participacao|certificate of participation|certificate of attendance)\b/.test(n)))kinds.add('participation');
  // Mere subject names are not proof of a digital or professional award.
  const awarded=/\b(?:conquistou|recebeu|obteve|outorgado|conferido|earned|awarded|has achieved|has been awarded)\b/;
  if(awarded.test(n)&&/\b(?:selo digital|digital badge)\b/.test(n))kinds.add('badge');
@@ -58,7 +59,7 @@ export function planCredentialAudit(state:State,evidence:ReadonlyMap<string,Cred
   if(proofs.length&&!issuer)issues.push('Instituição não cadastrada; conferir o original.');
   else if(proofs.length&&issuer&&!proofs.some(e=>e.textKey?.includes(issuer)))issues.push('Nome completo do emissor não localizado literalmente no texto; conferir variações.');
   const before=c.credential;
-  if(!before&&detected&&!mismatch&&sources.length===docs.length){c.credential={kind:detected,...(language?{language}:{})};changes++}
+  if(!before&&detected&&!mismatch&&sources.length===docs.length&&state.credentialReviews?.[c.id]?.outcome!=='held'){c.credential={kind:detected,...(language?{language}:{})};changes++}
   else if(before&&(!detected||before.kind===detected)&&kinds.size<=1&&!before.language&&language&&!mismatch&&sources.length===docs.length){c.credential={...before,language};changes++}
   const updated=before!==c.credential;
   if(!c.credential)issues.push('Tipo de credencial não comprovado.');

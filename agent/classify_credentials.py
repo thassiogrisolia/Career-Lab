@@ -18,7 +18,9 @@ def detect(text):
     explicit=re.search(r"\b(?:certifica(?:mos)? que|certificamos|certifies that|this is to certify)\b.{0,300}\b(?:concluiu|completou|completed)\b.{0,180}\b(?:curso|treinamento|course|training)\b",n)
     participation=re.search(r"\b(?:certificado de participacao|certificate of participation|certificate of attendance)\b",n) or re.search(r"\b(?:certifica(?:mos)? que|certificamos|certifies that|this is to certify)\b.{0,300}\b(?:participou|participated|attended)\b.{0,160}\b(?:evento|congresso|seminario|oficina|workshop|encontro|curso|treinamento|conference|event|course|training)\b",n)
     if completion or explicit:kinds.add("certificate")
-    if participation:kinds.add("participation")
+    declaration=re.search(r"\b(?:declaracao de participacao|statement of participation)\b",n)
+    if declaration:kinds.add("declaration")
+    elif participation and (not (completion or explicit) or re.search(r"\b(?:certificado de participacao|certificate of participation|certificate of attendance)\b",n)):kinds.add("participation")
     if re.search(r"\b(?:conquistou|recebeu|obteve|outorgado|conferido|earned|awarded|has achieved|has been awarded)\b",n):
         for pattern,kind in [(r"\b(?:selo digital|digital badge)\b","badge"),(r"\b(?:certificacao profissional|professional certification)\b","certification"),(r"\b(?:credencial de habilidades aplicadas|applied skills credential)\b","applied-skills"),(r"\b(?:trofeu de aprendizagem|learning trophy)\b","trophy")]:
             if re.search(pattern,n):kinds.add(kind)
@@ -52,7 +54,7 @@ def plan(s, index, reader=extract):
             if evidence["language"]:languages.add(evidence["language"])
             if evidence["kind"] or evidence["language"]:sources.append(d["name"])
         patch={}
-        if not old.get("kind") and len(kinds)==1 and not conflict:patch["kind"]=next(iter(kinds))
+        if not old.get("kind") and len(kinds)==1 and not conflict and (s.get("credentialReviews",{}).get(course["id"],{}).get("outcome")!="held"):patch["kind"]=next(iter(kinds))
         if (old.get("kind") or patch.get("kind")) and not old.get("language") and len(languages)==1 and not conflict and len(kinds)<=1 and (not old.get("kind") or not kinds or old["kind"] in kinds):patch["language"]=next(iter(languages))
         row={"id":course["id"],"title":course["title"],"sources":sources,"before":old,"patch":patch}
         if patch:proposals.append(row)

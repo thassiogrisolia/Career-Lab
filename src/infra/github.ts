@@ -6,7 +6,7 @@ export class GitHubStore {
  readonly repo=DATA_REPOSITORY;
  constructor(private token:string){}
  private async req(path:string,init:RequestInit={}){
-  return fetch('https://api.github.com/repos/'+this.repo+path,{...init,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+this.token,'X-GitHub-Api-Version':'2022-11-28',...(init.headers||{})}});
+  return fetch('https://api.github.com/repos/'+this.repo+path,{...init,...(!init.method||init.method==='GET'?{signal:AbortSignal.timeout(45000)}:{}),cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+this.token,'X-GitHub-Api-Version':'2022-11-28',...(init.headers||{})}});
  }
  async verify(){
   const r=await this.req('');

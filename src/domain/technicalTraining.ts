@@ -2,6 +2,9 @@ import type {Course,State,RadarItem} from './types.ts';
 import {normalized} from './review.ts';
 import {counted} from './courses.ts';
 const rules=[
+ {"title":"Introdução ao Power BI","issuer":"gupy","minutes":120,"skills":["Power BI — fundamentos","Power Query — fundamentos"],"aliases":[]},
+ {"title":"Power BI - Intermediário","issuer":"gupy","minutes":120,"skills":["Power BI — modelagem de dados","DAX — fundamentos"],"aliases":[]},
+ {"title":"Power BI - Avançado","issuer":"gupy","minutes":120,"skills":["Power BI — relatórios avançados (capacitação)","Power Query — linguagem M (capacitação)","DAX — recursos avançados (capacitação)"],"aliases":[]},
  {title:'Introdução à IA generativa',issuer:'google cloud',minutes:45,skills:['Inteligência artificial generativa — fundamentos'],aliases:['Introdução à IA generativa com Google Cloud']},
  {title:'Introdução a LLM (Grandes modelos de linguagem)',issuer:'google cloud',minutes:null,skills:['Grandes modelos de linguagem (LLMs) — fundamentos'],aliases:['Google Cloud - Introdução a LLM (Grandes modelos de linguagem)','Introdução aos grandes modelos de linguagem','Introdução aos modelos de linguagem grandes','Introdução a grandes modelos de linguagem','Introduction to Large Language Models']},
  {title:'Introdução à IA generativa e aos agentes',issuer:'microsoft',minutes:37,skills:['Inteligência artificial generativa — fundamentos','Grandes modelos de linguagem (LLMs) — fundamentos','Engenharia de prompts — fundamentos','Agentes de IA — fundamentos'],aliases:[]},
@@ -14,7 +17,17 @@ const rules=[
  {title:'Introdução à Rede de Computadores',issuer:'',minutes:120,skills:['Fundamentos de redes de computadores'],aliases:['Introdução às redes de computadores']}
 ];
 function rule(c:Course){return rules.find(r=>[r.title,...r.aliases].some(t=>normalized(t)===normalized(c.title))&&(r.minutes===null?c.minutes>0:c.minutes===r.minutes)&&(!r.issuer||normalized(c.institution).includes(r.issuer)))}
-const complementaryRules:{title:string;topic:string;category:string}[]=[
+const complementaryRules:{title:string;topic:string;category:string;issuer?:string;minutes?:number}[]=[
+ {"title":"Básico em primeiros socorros","topic":"Primeiros socorros — fundamentos","category":"Segurança e operação","issuer":"gupy","minutes":1200},
+ {"title":"Primeiros Socorros - Intermediário","topic":"Primeiros socorros — suporte básico de vida","category":"Segurança e operação","issuer":"gupy","minutes":600},
+ {"title":"Primeiros Socorros - Avançado","topic":"Primeiros socorros — urgências e queimaduras","category":"Segurança e operação","issuer":"gupy","minutes":600},
+ {"title":"Direção Básica - Categoria B - Módulo I","topic":"Direção básica — categoria B (capacitação)","category":"Segurança e operação","issuer":"gupy","minutes":60},
+ {"title":"Direção Básica - Categoria B - Módulo II","topic":"Direção básica — categoria B (capacitação)","category":"Segurança e operação","issuer":"gupy","minutes":120},
+ {"title":"Licitação Básica","topic":"Licitações — fundamentos do regime anterior","category":"Processos corporativos","issuer":"gupy","minutes":1200},
+ {"title":"Licitação II","topic":"Licitações — fundamentos do regime anterior","category":"Processos corporativos","issuer":"gupy","minutes":600},
+ {"title":"Saúde Mental no Ambiente de Trabalho","topic":"Saúde mental no trabalho","category":"Segurança e operação","issuer":"gupy","minutes":120},
+ {"title":"Trabalho em equipe: interações pessoais e profissionais","topic":"Trabalho em equipe e relações interpessoais","category":"Desenvolvimento humano","issuer":"gupy","minutes":300},
+ {"title":"Clima Organizacional","topic":"Clima organizacional","category":"Gestão e liderança","issuer":"gupy","minutes":300},
  {title:'Linguagem corporal',topic:'Linguagem corporal',category:'Desenvolvimento humano'},
  {title:'Feedback',topic:'Feedback',category:'Gestão e liderança'},
  {title:'Informática Básica Windows',topic:'Windows — fundamentos',category:'TIC e dados'},
@@ -35,7 +48,7 @@ const complementaryRules:{title:string;topic:string;category:string}[]=[
  {title:'Crenças limitantes',topic:'Crenças limitantes',category:'Desenvolvimento humano'}
 ];
 function titleKey(c:Course){return normalized(c.title.replace(/\s+-\s+\d{4}-\d{2}-\d{2}(?:\s*\([^)]*\))?$/,''))}
-function complementaryRule(c:Course){return complementaryRules.find(r=>normalized(r.title)===titleKey(c)||(titleKey(c)==='disc'&&normalized(r.title).startsWith('disc ')))}
+function complementaryRule(c:Course){return complementaryRules.find(r=>(normalized(r.title)===titleKey(c)||(titleKey(c)==='disc'&&normalized(r.title).startsWith('disc ')))&&(!r.issuer||normalized(c.institution).includes(r.issuer))&&(r.minutes===undefined||r.minutes===c.minutes))}
 export function suggestTrainingReview(c:Course):Course{
  const r=complementaryRule(c);
  if(!r||c.status!=='Pendente de revisão'||c.kind!=='Individual')return c;

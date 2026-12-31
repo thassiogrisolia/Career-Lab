@@ -3,6 +3,19 @@ import {skillKey} from './academicPortfolio.ts';
 export type SphereNode={id:string;label:string;group:string;groupTitle:string;x:number;y:number;z:number};
 export type SphereEdge={a:string;b:string;reason:string;type:'application'|'affinity'};
 const relations:[RegExp,RegExp,string][]=[
+ [/power bi fundamentos/,/power bi modelagem de dados/,"Progressão na capacitação em Power BI"],
+ [/power bi modelagem de dados/,/power bi relatorios avancados/,"Progressão na capacitação em Power BI"],
+ [/power query fundamentos/,/power query linguagem m/,"Preparação e transformação de dados"],
+ [/power query fundamentos|power query linguagem m/,/power bi fundamentos|power bi modelagem de dados/,"Preparação e transformação de dados"],
+ [/dax fundamentos/,/dax recursos avancados/,"Medidas e cálculos em Business Intelligence"],
+ [/dax fundamentos|dax recursos avancados/,/power bi modelagem de dados|power bi relatorios avancados/,"Medidas e cálculos em Business Intelligence"],
+ [/power bi relatorios avancados/,/visualizacao de dados/,"Visualização e comunicação de indicadores"],
+ [/primeiros socorros fundamentos/,/primeiros socorros suporte basico de vida|primeiros socorros urgencias e queimaduras/,"Progressão temática em primeiros socorros"],
+ [/primeiros socorros suporte basico de vida/,/primeiros socorros urgencias e queimaduras/,"Progressão temática em primeiros socorros"],
+ [/primeiros socorros fundamentos/,/\bcipa\b|brigada de incendio|direcao basica/,"Prevenção e resposta inicial a emergências"],
+ [/direcao basica/,/direcao defensiva|prevencao de acidentes/,"Segurança no trânsito e prevenção"],
+ [/saude mental no trabalho/,/prevencao de burnout|saude do trabalhador|clima organizacional/,"Saúde mental e ambiente de trabalho"],
+ [/trabalho em equipe e relacoes interpessoais/,/feedback|\bdisc\b|clima organizacional|comunicacao assertiva/,"Comunicação e colaboração no trabalho"],
  [/iso 14001/,/sustentabilidade corporativa|gestao ambiental/,'Gestão ambiental e sustentabilidade'],
  [/\bcipa\b/,/saude do trabalhador|seguranca do trabalho/,'Prevenção de acidentes e saúde ocupacional'],
  [/prevencao de burnout/,/saude do trabalhador|organizacao pessoal/,'Temas de saúde e organização no trabalho'],
